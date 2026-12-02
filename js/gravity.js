@@ -12,7 +12,7 @@ async function loadMatter() {
   return matter;
 }
 
-const onScreen = el => el.isConnected
+export const onScreen = el => el.isConnected
   && getComputedStyle(el).visibility !== 'hidden'
   && el.getBoundingClientRect().width > 0;
 

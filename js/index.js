@@ -6,6 +6,7 @@ import { coffeeSteam, idleTrails, bloodDrops, torchFlicker } from './trails.js';
 import { cycleGreeting } from './greeting.js';
 import { waveFlags } from './flags.js';
 import { startStarfield } from './stars.js';
+import { blackHole, slotMachine } from './eggs.js';
 
 const emojis = [...document.querySelectorAll('.emoji')];
 const drinks = emojis.filter(el => ['cheers', 'wine', 'sway'].includes(el.dataset.action));
@@ -16,6 +17,9 @@ const noEntry = emojis.find(el => el.dataset.action === 'censor');
 const coffee = emojis.find(el => el.dataset.action === 'steam');
 const adobe = emojis.find(el => el.dataset.action === 'bleed');
 const statue = emojis.find(el => el.dataset.action === 'liberty');
+const earth = emojis.find(el => el.dataset.action === 'earth');
+const coin = emojis.find(el => el.dataset.action === 'coin');
+const foodRow = emojis.filter(el => el.parentElement === coffee?.parentElement);
 const vehicles = {
   car: emojis.find(el => el.dataset.action === 'drive'),
   plane: emojis.find(el => el.dataset.action === 'fly'),
@@ -79,6 +83,47 @@ async function takeover(run) {
 }
 
 title?.addEventListener('click', () => takeover(() => surprise(title, emojis)));
+
+const HOLD_MS = 600;
+let hold;
+earth?.addEventListener('pointerdown', () => {
+  hold = setTimeout(() => takeover(() => blackHole(earth, [...document.querySelectorAll('.emoji-line > *')].filter(el => el !== earth))), HOLD_MS);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(type => earth?.addEventListener(type, () => clearTimeout(hold)));
+earth?.addEventListener('contextmenu', event => event.preventDefault());
+
+// Runs once `count` taps land with no more than `gap` ms between them.
+function onTaps(el, count, gap, run) {
+  let taps = 0;
+  let last = 0;
+  el?.addEventListener('click', () => {
+    const now = performance.now();
+    taps = now - last < gap ? taps + 1 : 1;
+    last = now;
+    if (taps === count) {
+      taps = 0;
+      run();
+    }
+  });
+}
+
+const DISCO_MS = 5000;
+function disco() {
+  const root = document.documentElement;
+  if (reducedMotion.matches || root.classList.contains('disco')) return;
+  root.classList.add('disco');
+  setTimeout(() => root.classList.remove('disco'), DISCO_MS);
+}
+
+onTaps(coin, 3, 500, () => takeover(() => slotMachine(foodRow, coin)));
+onTaps(title, 5, 500, disco);
+
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let typed = [];
+addEventListener('keydown', event => {
+  typed = [...typed, event.key].slice(-KONAMI.length);
+  if (typed.join() === KONAMI.join()) disco();
+});
 
 cycleGreeting(document.querySelector('.greeting'));
 waveFlags(emojis.filter(el => ['korea', 'usa'].includes(el.dataset.action)));

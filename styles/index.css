@@ -209,3 +209,12 @@ html.crashing{background:#ffd9d9;transition:none}
 .marcher-ant{display:inline-block;animation:ant-walk .22s ease-in-out infinite alternate}
 @keyframes ant-walk{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .prop{font-size:22px}
+html.blackout{background:#000;transition:background .3s}
+html.blackout .headline{opacity:0}
+.emoji-actor.reel{animation:reel-roll .14s linear infinite;filter:blur(1.5px)}
+@keyframes reel-roll{from{transform:translateY(-35%)}to{transform:translateY(35%)}}
+html.disco{animation:disco-floor 1.2s linear infinite}
+html.disco .emoji{animation:disco-bounce .3s ease-in-out infinite alternate}
+html.disco .emoji:nth-child(even){animation-delay:-.3s}
+@keyframes disco-floor{0%,100%{background:#ff3e81}17%{background:#ff9e31}33%{background:#ffe04a}50%{background:#42d9ab}67%{background:#49b8ff}83%{background:#9462f5}}
+@keyframes disco-bounce{from{translate:0 0}to{translate:0 -.45em}}
