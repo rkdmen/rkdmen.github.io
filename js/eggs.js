@@ -1,6 +1,6 @@
-import { play, reducedMotion, makeStandIn, rand, choose } from './engine.js';
+import { play, reducedMotion, makeStandIn, rand, choose, particles } from './engine.js';
 import { onScreen } from './gravity.js';
-import { moneyRain } from './trails.js';
+import { moneyRain, rocketSmoke, champagneBubbles, torchFire } from './trails.js';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -100,6 +100,344 @@ export async function slotMachine(reels, coin) {
     ]);
   } finally {
     clearInterval(spin);
+    restore(actors);
+  }
+}
+
+function stage() {
+  const layer = document.createElement('div');
+  layer.className = 'party-stage';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.append(layer);
+  return layer;
+}
+
+// A glyph centred on a point of the stage.
+function prop(layer, text, size, x, y) {
+  const node = document.createElement('span');
+  node.className = 'egg-prop';
+  node.textContent = text;
+  Object.assign(node.style, { fontSize: `${size}px`, left: `${x}px`, top: `${y}px` });
+  layer.append(node);
+  return node;
+}
+
+const RIDE_MS = 1600;
+
+// Snow buries the page, then the snowboarder carves it away from left to right.
+export async function avalanche() {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  const snow = document.createElement('div');
+  snow.className = 'avalanche';
+  layer.append(snow);
+  const flakes = Array.from({ length: 40 }, () => prop(layer, '❄️', rand(10, 22), rand(0, w), -20).animate([
+    { transform: 'translateY(0) rotate(0deg)' },
+    { transform: `translateY(${h + 40}px) rotate(${rand(-360, 360)}deg)` }
+  ], { duration: rand(900, 1700), delay: rand(0, 900), easing: 'ease-in', fill: 'both' }).finished);
+  try {
+    await snow.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
+      { duration: 1500, easing: 'ease-in', fill: 'both' }).finished;
+    await Promise.all(flakes);
+    await wait(300);
+    const rider = prop(layer, '🏂', 56, 0, 0);
+    await Promise.all([
+      snow.animate([
+        { clipPath: 'polygon(0% 0%, 130% 0%, 130% 100%, -25% 100%)' },
+        { clipPath: 'polygon(125% 0%, 130% 0%, 130% 100%, 100% 100%)' }
+      ], { duration: RIDE_MS, easing: 'linear', fill: 'forwards' }).finished,
+      rider.animate([
+        { transform: `translate(-40px, ${h * .25}px) rotate(10deg)` },
+        { transform: `translate(${w * .5}px, ${h * .52}px) rotate(-6deg)` },
+        { transform: `translate(${w + 60}px, ${h * .7}px) rotate(10deg)` }
+      ], { duration: RIDE_MS, easing: 'linear', fill: 'both' }).finished
+    ]);
+  } finally {
+    layer.remove();
+  }
+}
+
+const WOLF_RISE = 'translateY(-120px)';
+
+// Night falls, stars come out, and a wolf howls at the moon.
+export async function nightMode(moon) {
+  if (reducedMotion.matches || document.hidden) return;
+  const root = document.documentElement;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  root.classList.add('night');
+  moon.classList.add('is-glowing');
+  for (let i = 0; i < 50; i++) {
+    const star = prop(layer, '✦', rand(4, 12), rand(0, w), rand(0, h * .75));
+    star.classList.add('night-star');
+    star.style.animationDelay = `${-rand(0, 1.2)}s`;
+  }
+  const wolf = prop(layer, '🐺', 64, w * .5, h + 50);
+  try {
+    play(moon, { scale: [1, 1.9] }, { duration: .8 });
+    await wolf.animate([{ transform: 'translateY(0)' }, { transform: WOLF_RISE }],
+      { duration: 700, easing: 'ease-out', fill: 'forwards' }).finished;
+    await wolf.animate([
+      { transform: `${WOLF_RISE} rotate(0deg) scale(1)` },
+      { transform: `${WOLF_RISE} translateY(-10px) rotate(-24deg) scale(1.18)`, offset: .45 },
+      { transform: `${WOLF_RISE} translateY(-10px) rotate(-24deg) scale(1.18)`, offset: .75 },
+      { transform: `${WOLF_RISE} rotate(0deg) scale(1)` }
+    ], { duration: 1300, iterations: 3, easing: 'ease-in-out' }).finished;
+    await wolf.animate([{ transform: WOLF_RISE }, { transform: 'translateY(0)' }],
+      { duration: 500, easing: 'ease-in', fill: 'forwards' }).finished;
+    await play(moon, { scale: [1.9, 1] }, { duration: .5 });
+  } finally {
+    moon.classList.remove('is-glowing');
+    root.classList.remove('night');
+    layer.remove();
+  }
+}
+
+const CORK_MS = 3500;
+const CORK_SPEED = .9;
+const CORK_RADIUS = 6;
+const HIT_COOLDOWN_MS = 600;
+
+// The cork shoots off the bottle, bounces around the screen and knocks every emoji it crosses.
+export async function corkPop(bottle, targets) {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const from = bottle.getBoundingClientRect();
+  const boxes = targets.filter(el => el !== bottle && onScreen(el))
+    .map(el => ({ el, rect: el.getBoundingClientRect(), hitAt: 0 }));
+  const layer = stage();
+  const cork = document.createElement('i');
+  cork.className = 'cork';
+  layer.append(cork);
+  champagneBubbles(bottle, 10);
+  play(bottle, { rotate: [0, -20, 14, 0], scale: [1, 1.25, 1] }, { duration: .5 });
+  const angle = rand(-2.2, -.9);
+  let x = from.left + from.width / 2;
+  let y = from.top;
+  let vx = Math.cos(angle) * CORK_SPEED;
+  let vy = Math.sin(angle) * CORK_SPEED;
+  try {
+    await new Promise(resolve => {
+      const started = performance.now();
+      let last = started;
+      const step = now => {
+        const dt = Math.min(now - last, 33);
+        last = now;
+        x += vx * dt;
+        y += vy * dt;
+        if (x < CORK_RADIUS || x > w - CORK_RADIUS) {
+          vx = -vx;
+          x = Math.min(Math.max(x, CORK_RADIUS), w - CORK_RADIUS);
+        }
+        if (y < CORK_RADIUS || y > h - CORK_RADIUS) {
+          vy = -vy;
+          y = Math.min(Math.max(y, CORK_RADIUS), h - CORK_RADIUS);
+        }
+        boxes.forEach(box => {
+          const inside = x > box.rect.left && x < box.rect.right && y > box.rect.top && y < box.rect.bottom;
+          if (inside && now - box.hitAt > HIT_COOLDOWN_MS) {
+            box.hitAt = now;
+            play(box.el, { rotate: [0, rand(-30, 30), 0], y: [0, -12, 0], scale: [1, 1.3, 1] }, { duration: .45 });
+          }
+        });
+        cork.style.transform = `translate(${x}px, ${y}px) rotate(${(now - started) * .8}deg)`;
+        cork.style.opacity = Math.min(1, (CORK_MS - (now - started)) / 400);
+        if (now - started < CORK_MS) {
+          requestAnimationFrame(step);
+        } else {
+          resolve();
+        }
+      };
+      requestAnimationFrame(step);
+    });
+  } finally {
+    layer.remove();
+  }
+}
+
+const BUILDINGS = ['🏢', '🏬', '🏙️', '🏨', '🏦', '🏛️'];
+const FIREWORKS = ['✨', '🌟', '💥', '✦'];
+
+// A skyline rises behind the statue, a taxi crosses and fireworks go off.
+export async function skyline(statue) {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  const count = Math.ceil(w / 70);
+  const towers = Array.from({ length: count }, (_, i) => {
+    const size = rand(54, 100);
+    return prop(layer, choose(BUILDINGS), size, (i + .5) * w / count, h - size * .45);
+  });
+  try {
+    torchFire(statue, 2400);
+    const shows = Array.from({ length: 7 }, async (_, i) => {
+      await wait(700 + i * 300);
+      particles(prop(layer, '', 1, rand(w * .1, w * .9), rand(h * .12, h * .5)), FIREWORKS, 12);
+    });
+    // The taxi glyph faces left, so it is mirrored to drive right.
+    const taxi = prop(layer, '🚕', 34, 0, h - 18).animate([
+      { transform: 'translateX(-50px) scaleX(-1)' },
+      { transform: `translateX(${w + 50}px) scaleX(-1)` }
+    ], { duration: 2600, delay: 600, easing: 'linear', fill: 'both' }).finished;
+    await Promise.all([
+      ...towers.map((tower, i) => tower.animate([{ transform: 'translateY(170px)' }, { transform: 'translateY(0)' }],
+        { duration: 600, delay: i * 60, easing: 'cubic-bezier(.2, 1.3, .4, 1)', fill: 'both' }).finished),
+      ...shows,
+      taxi
+    ]);
+    await Promise.all(towers.map((tower, i) => tower.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(170px)' }],
+      { duration: 400, delay: i * 30, easing: 'ease-in', fill: 'both' }).finished));
+  } finally {
+    layer.remove();
+  }
+}
+
+const GOLF_MS = 25000;
+const GOLF_SHOTS = 3;
+const SHOT_POWER = .006;
+const MAX_SPEED = 1.6;
+const HOLE_RADIUS = 22;
+const SINK_SPEED = 1.1;
+const BALL_RADIUS = 7;
+
+// Drag back from anywhere and release to putt; three shots to sink it in the flag.
+export async function golfGame() {
+  if (reducedMotion.matches || document.hidden) return;
+  const root = document.documentElement;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  layer.classList.add('fairway');
+  const hole = { x: rand(w * .55, w * .85), y: rand(h * .15, h * .4) };
+  const flag = prop(layer, '⛳', 40, hole.x, hole.y);
+  const aim = document.createElement('i');
+  aim.className = 'aim';
+  const ballNode = document.createElement('i');
+  ballNode.className = 'golf-ball';
+  layer.append(aim, ballNode);
+  const ball = { x: w * .25, y: h * .75, vx: 0, vy: 0 };
+  let drag = null;
+  let shots = 0;
+  let frame = 0;
+  const moving = () => Math.hypot(ball.vx, ball.vy) > .04;
+  const draw = () => { ballNode.style.transform = `translate(${ball.x}px, ${ball.y}px)`; };
+  const pull = event => ({ x: drag.x - event.clientX, y: drag.y - event.clientY });
+  const onDown = event => {
+    if (!moving()) drag = { x: event.clientX, y: event.clientY };
+  };
+  const onMove = event => {
+    if (!drag) return;
+    const { x, y } = pull(event);
+    aim.style.width = `${Math.min(Math.hypot(x, y), MAX_SPEED / SHOT_POWER)}px`;
+    aim.style.transform = `translate(${ball.x}px, ${ball.y}px) rotate(${Math.atan2(y, x)}rad)`;
+  };
+  const onUp = event => {
+    if (!drag) return;
+    const { x, y } = pull(event);
+    const speed = Math.min(Math.hypot(x, y) * SHOT_POWER, MAX_SPEED);
+    drag = null;
+    aim.style.width = '0';
+    if (speed < .05) return;
+    const angle = Math.atan2(y, x);
+    ball.vx = Math.cos(angle) * speed;
+    ball.vy = Math.sin(angle) * speed;
+    shots++;
+  };
+  layer.addEventListener('pointerdown', onDown);
+  layer.addEventListener('pointermove', onMove);
+  layer.addEventListener('pointerup', onUp);
+  layer.addEventListener('pointercancel', onUp);
+  draw();
+  try {
+    const sunk = await new Promise(resolve => {
+      const started = performance.now();
+      let last = started;
+      const step = now => {
+        const dt = Math.min(now - last, 33);
+        last = now;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        const drag16 = .985 ** (dt / 16);
+        ball.vx *= drag16;
+        ball.vy *= drag16;
+        if (ball.x < BALL_RADIUS || ball.x > w - BALL_RADIUS) {
+          ball.vx = -ball.vx;
+          ball.x = Math.min(Math.max(ball.x, BALL_RADIUS), w - BALL_RADIUS);
+        }
+        if (ball.y < BALL_RADIUS || ball.y > h - BALL_RADIUS) {
+          ball.vy = -ball.vy;
+          ball.y = Math.min(Math.max(ball.y, BALL_RADIUS), h - BALL_RADIUS);
+        }
+        if (!moving()) {
+          ball.vx = 0;
+          ball.vy = 0;
+        }
+        draw();
+        const inHole = Math.hypot(ball.x - hole.x, ball.y - hole.y) < HOLE_RADIUS && Math.hypot(ball.vx, ball.vy) < SINK_SPEED;
+        const outOfShots = shots >= GOLF_SHOTS && !moving();
+        if (inHole || outOfShots || now - started > GOLF_MS) {
+          resolve(inHole);
+        } else {
+          frame = requestAnimationFrame(step);
+        }
+      };
+      frame = requestAnimationFrame(step);
+    });
+    if (sunk) {
+      root.classList.add('on-green');
+      particles(flag, ['✨', '🎉', '⛳'], 12);
+      await ballNode.animate([
+        { transform: `translate(${ball.x}px, ${ball.y}px) scale(1)` },
+        { transform: `translate(${hole.x}px, ${hole.y}px) scale(0)` }
+      ], { duration: 300, fill: 'forwards' }).finished;
+      await flag.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6) rotate(-12deg)' }, { transform: 'scale(1)' }],
+        { duration: 500, iterations: 2 }).finished;
+    }
+    await wait(400);
+  } finally {
+    cancelAnimationFrame(frame);
+    root.classList.remove('on-green');
+    layer.remove();
+  }
+}
+
+// Everything in the rows blasts off the top of the screen and parachutes back down.
+export async function liftoff(items) {
+  if (reducedMotion.matches || document.hidden) return;
+  const actors = standIns(items).map(actor => ({ ...actor, up: -(actor.rect.bottom + 80) }));
+  try {
+    await Promise.all(actors.map(async ({ ghost, rect, up }) => {
+      await wait(rand(0, 500));
+      for (let i = 0; i < 3; i++) {
+        rocketSmoke(rect.left + rect.width / 2 + rand(-5, 5), rect.bottom);
+      }
+      await ghost.animate([
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(4px)', offset: .15 },
+        { transform: `translateY(${up}px)` }
+      ], { duration: 1000, easing: 'cubic-bezier(.6, 0, .9, .4)', fill: 'both' }).finished;
+    }));
+    await wait(400);
+    await Promise.all(actors.map(({ ghost, up }) => {
+      const chute = document.createElement('span');
+      chute.className = 'chute';
+      chute.textContent = '🪂';
+      ghost.append(chute);
+      const sway = rand(14, 30);
+      return ghost.animate([
+        { transform: `translate(${sway}px, ${up}px) rotate(8deg)` },
+        { transform: `translate(${-sway}px, ${up * .66}px) rotate(-8deg)` },
+        { transform: `translate(${sway * .6}px, ${up * .33}px) rotate(6deg)` },
+        { transform: 'translate(0, 0) rotate(0deg)' }
+      ], { duration: rand(1800, 2800), delay: rand(0, 600), easing: 'ease-out', fill: 'both' }).finished
+        .then(() => chute.remove());
+    }));
+  } finally {
     restore(actors);
   }
 }

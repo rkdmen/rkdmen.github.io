@@ -6,7 +6,7 @@ import { coffeeSteam, idleTrails, bloodDrops, torchFlicker } from './trails.js';
 import { cycleGreeting } from './greeting.js';
 import { waveFlags } from './flags.js';
 import { startStarfield } from './stars.js';
-import { blackHole, slotMachine } from './eggs.js';
+import { blackHole, slotMachine, avalanche, nightMode, corkPop, skyline, golfGame, liftoff } from './eggs.js';
 
 const emojis = [...document.querySelectorAll('.emoji')];
 const drinks = emojis.filter(el => ['cheers', 'wine', 'sway'].includes(el.dataset.action));
@@ -19,6 +19,10 @@ const adobe = emojis.find(el => el.dataset.action === 'bleed');
 const statue = emojis.find(el => el.dataset.action === 'liberty');
 const earth = emojis.find(el => el.dataset.action === 'earth');
 const coin = emojis.find(el => el.dataset.action === 'coin');
+const moon = emojis.find(el => el.getAttribute('aria-label') === 'Moon');
+const golfFlag = emojis.find(el => el.getAttribute('aria-label') === 'Golf');
+const champagne = emojis.find(el => el.dataset.action === 'champagne');
+const rowItems = () => [...document.querySelectorAll('.emoji-line > *')];
 const foodRow = emojis.filter(el => el.parentElement === coffee?.parentElement);
 const vehicles = {
   car: emojis.find(el => el.dataset.action === 'drive'),
@@ -85,12 +89,16 @@ async function takeover(run) {
 title?.addEventListener('click', () => takeover(() => surprise(title, emojis)));
 
 const HOLD_MS = 600;
-let hold;
-earth?.addEventListener('pointerdown', () => {
-  hold = setTimeout(() => takeover(() => blackHole(earth, [...document.querySelectorAll('.emoji-line > *')].filter(el => el !== earth))), HOLD_MS);
-});
-['pointerup', 'pointerleave', 'pointercancel'].forEach(type => earth?.addEventListener(type, () => clearTimeout(hold)));
-earth?.addEventListener('contextmenu', event => event.preventDefault());
+function onHold(el, run) {
+  let hold;
+  el?.addEventListener('pointerdown', () => { hold = setTimeout(run, HOLD_MS); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => el?.addEventListener(type, () => clearTimeout(hold)));
+  el?.addEventListener('contextmenu', event => event.preventDefault());
+}
+
+onHold(earth, () => takeover(() => blackHole(earth, rowItems().filter(el => el !== earth))));
+onHold(vehicles.board, () => takeover(avalanche));
+onHold(moon, () => takeover(() => nightMode(moon)));
 
 // Runs once `count` taps land with no more than `gap` ms between them.
 function onTaps(el, count, gap, run) {
@@ -117,6 +125,33 @@ function disco() {
 
 onTaps(coin, 3, 500, () => takeover(() => slotMachine(foodRow, coin)));
 onTaps(title, 5, 500, disco);
+onTaps(champagne, 2, 400, () => corkPop(champagne, emojis));
+onTaps(statue, 3, 500, () => takeover(() => skyline(statue)));
+onTaps(golfFlag, 5, 500, () => takeover(golfGame));
+
+const launch = () => takeover(() => liftoff(rowItems()));
+const SWIPE_PX = 160;
+const SWIPE_MS = 350;
+let swipe;
+addEventListener('touchstart', event => {
+  swipe = { y: event.touches[0].clientY, at: performance.now() };
+}, { passive: true });
+addEventListener('touchend', event => {
+  const rise = swipe ? swipe.y - event.changedTouches[0].clientY : 0;
+  if (rise > SWIPE_PX && performance.now() - swipe.at < SWIPE_MS) launch();
+});
+const WHEEL_PX = 500;
+let wheeled = 0;
+let wheeledAt = 0;
+addEventListener('wheel', event => {
+  const now = performance.now();
+  wheeled = now - wheeledAt < 300 ? wheeled + event.deltaY : event.deltaY;
+  wheeledAt = now;
+  if (Math.abs(wheeled) > WHEEL_PX) {
+    wheeled = 0;
+    launch();
+  }
+}, { passive: true });
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 let typed = [];

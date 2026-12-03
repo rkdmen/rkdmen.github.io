@@ -218,3 +218,14 @@ html.disco .emoji{animation:disco-bounce .3s ease-in-out infinite alternate}
 html.disco .emoji:nth-child(even){animation-delay:-.3s}
 @keyframes disco-floor{0%,100%{background:#ff3e81}17%{background:#ff9e31}33%{background:#ffe04a}50%{background:#42d9ab}67%{background:#49b8ff}83%{background:#9462f5}}
 @keyframes disco-bounce{from{translate:0 0}to{translate:0 -.45em}}
+.egg-prop{position:absolute;line-height:1;translate:-50% -50%;will-change:transform}
+.avalanche{position:absolute;inset:0;background:linear-gradient(#f4f9ff,#cfe2f5);box-shadow:inset 0 14px 18px -8px rgba(120,160,200,.55)}
+html.night{background:#0a1030;color:#e8ecff;transition:background .6s}
+.emoji.is-glowing{filter:drop-shadow(0 0 10px #fff3b0)}
+.night-star{color:#fff6db;animation:night-twinkle 1.2s ease-in-out infinite alternate}
+@keyframes night-twinkle{from{opacity:.15}to{opacity:1}}
+.cork{position:absolute;left:-5px;top:-7px;width:10px;height:14px;border-radius:3px 3px 4px 4px;background:linear-gradient(#d9a868,#a8743a);will-change:transform}
+.fairway{pointer-events:auto;touch-action:none;cursor:crosshair;background:rgba(58,140,66,.94)}
+.golf-ball{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.5);will-change:transform}
+.aim{position:absolute;left:0;top:-2px;width:0;height:4px;border-radius:2px;background:rgba(255,255,255,.75);transform-origin:0 50%;pointer-events:none}
+.chute{position:absolute;left:50%;bottom:70%;translate:-50% 0;font-size:1.3em;line-height:1}
