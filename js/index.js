@@ -123,11 +123,11 @@ function disco() {
   setTimeout(() => root.classList.remove('disco'), DISCO_MS);
 }
 
-onTaps(coin, 3, 500, () => takeover(() => slotMachine(foodRow, coin)));
-onTaps(title, 5, 500, disco);
+onTaps(coin, 2, 400, () => takeover(() => slotMachine(foodRow, coin)));
+onTaps(title, 2, 400, disco);
 onTaps(champagne, 2, 400, () => corkPop(champagne, emojis));
-onTaps(statue, 3, 500, () => takeover(() => skyline(statue)));
-onTaps(golfFlag, 5, 500, () => takeover(golfGame));
+onTaps(statue, 2, 400, () => takeover(() => skyline(statue)));
+onTaps(golfFlag, 2, 400, () => takeover(golfGame));
 
 const launch = () => takeover(() => liftoff(rowItems()));
 const SWIPE_PX = 160;

@@ -297,15 +297,13 @@ export async function skyline(statue) {
   }
 }
 
-const GOLF_MS = 25000;
-const GOLF_SHOTS = 3;
 const SHOT_POWER = .006;
 const MAX_SPEED = 1.6;
 const HOLE_RADIUS = 22;
 const SINK_SPEED = 1.1;
 const BALL_RADIUS = 7;
 
-// Drag back from anywhere and release to putt; three shots to sink it in the flag.
+// Drag back from anywhere and release to putt; the game ends only when the ball drops.
 export async function golfGame() {
   if (reducedMotion.matches || document.hidden) return;
   const root = document.documentElement;
@@ -322,7 +320,6 @@ export async function golfGame() {
   layer.append(aim, ballNode);
   const ball = { x: w * .25, y: h * .75, vx: 0, vy: 0 };
   let drag = null;
-  let shots = 0;
   let frame = 0;
   const moving = () => Math.hypot(ball.vx, ball.vy) > .04;
   const draw = () => { ballNode.style.transform = `translate(${ball.x}px, ${ball.y}px)`; };
@@ -346,7 +343,6 @@ export async function golfGame() {
     const angle = Math.atan2(y, x);
     ball.vx = Math.cos(angle) * speed;
     ball.vy = Math.sin(angle) * speed;
-    shots++;
   };
   layer.addEventListener('pointerdown', onDown);
   layer.addEventListener('pointermove', onMove);
@@ -354,9 +350,8 @@ export async function golfGame() {
   layer.addEventListener('pointercancel', onUp);
   draw();
   try {
-    const sunk = await new Promise(resolve => {
-      const started = performance.now();
-      let last = started;
+    await new Promise(resolve => {
+      let last = performance.now();
       const step = now => {
         const dt = Math.min(now - last, 33);
         last = now;
@@ -379,25 +374,22 @@ export async function golfGame() {
         }
         draw();
         const inHole = Math.hypot(ball.x - hole.x, ball.y - hole.y) < HOLE_RADIUS && Math.hypot(ball.vx, ball.vy) < SINK_SPEED;
-        const outOfShots = shots >= GOLF_SHOTS && !moving();
-        if (inHole || outOfShots || now - started > GOLF_MS) {
-          resolve(inHole);
+        if (inHole) {
+          resolve();
         } else {
           frame = requestAnimationFrame(step);
         }
       };
       frame = requestAnimationFrame(step);
     });
-    if (sunk) {
-      root.classList.add('on-green');
-      particles(flag, ['✨', '🎉', '⛳'], 12);
-      await ballNode.animate([
-        { transform: `translate(${ball.x}px, ${ball.y}px) scale(1)` },
-        { transform: `translate(${hole.x}px, ${hole.y}px) scale(0)` }
-      ], { duration: 300, fill: 'forwards' }).finished;
-      await flag.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6) rotate(-12deg)' }, { transform: 'scale(1)' }],
-        { duration: 500, iterations: 2 }).finished;
-    }
+    root.classList.add('on-green');
+    particles(flag, ['✨', '🎉', '⛳'], 12);
+    await ballNode.animate([
+      { transform: `translate(${ball.x}px, ${ball.y}px) scale(1)` },
+      { transform: `translate(${hole.x}px, ${hole.y}px) scale(0)` }
+    ], { duration: 300, fill: 'forwards' }).finished;
+    await flag.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6) rotate(-12deg)' }, { transform: 'scale(1)' }],
+      { duration: 500, iterations: 2 }).finished;
     await wait(400);
   } finally {
     cancelAnimationFrame(frame);
