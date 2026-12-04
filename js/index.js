@@ -6,7 +6,7 @@ import { coffeeSteam, idleTrails, bloodDrops, torchFlicker } from './trails.js';
 import { cycleGreeting } from './greeting.js';
 import { waveFlags } from './flags.js';
 import { startStarfield } from './stars.js';
-import { blackHole, slotMachine, avalanche, nightMode, corkPop, skyline, golfGame, liftoff } from './eggs.js';
+import { blackHole, slotMachine, avalanche, nightMode, corkPop, skyline, golfGame, liftoff, hacked, shootout } from './eggs.js';
 
 const emojis = [...document.querySelectorAll('.emoji')];
 const drinks = emojis.filter(el => ['cheers', 'wine', 'sway'].includes(el.dataset.action));
@@ -99,6 +99,8 @@ function onHold(el, run) {
 onHold(earth, () => takeover(() => blackHole(earth, rowItems().filter(el => el !== earth))));
 onHold(vehicles.board, () => takeover(avalanche));
 onHold(moon, () => takeover(() => nightMode(moon)));
+onHold(emojis.find(el => el.dataset.action === 'code'), () => takeover(() => hacked(rowItems())));
+onHold(emojis.find(el => el.dataset.action === 'wine'), () => pageMode('tipsy', 5000));
 
 // Runs once `count` taps land with no more than `gap` ms between them.
 function onTaps(el, count, gap, run) {
@@ -115,19 +117,20 @@ function onTaps(el, count, gap, run) {
   });
 }
 
-const DISCO_MS = 5000;
-function disco() {
+function pageMode(name, ms) {
   const root = document.documentElement;
-  if (reducedMotion.matches || root.classList.contains('disco')) return;
-  root.classList.add('disco');
-  setTimeout(() => root.classList.remove('disco'), DISCO_MS);
+  if (reducedMotion.matches || root.classList.contains(name)) return;
+  root.classList.add(name);
+  setTimeout(() => root.classList.remove(name), ms);
 }
+const disco = () => pageMode('disco', 5000);
 
 onTaps(coin, 2, 400, () => takeover(() => slotMachine(foodRow, coin)));
 onTaps(title, 2, 400, disco);
 onTaps(champagne, 2, 400, () => corkPop(champagne, emojis));
 onTaps(statue, 2, 400, () => takeover(() => skyline(statue)));
 onTaps(golfFlag, 2, 400, () => takeover(golfGame));
+onTaps(ball, 2, 400, () => takeover(shootout));
 
 const launch = () => takeover(() => liftoff(rowItems()));
 const SWIPE_PX = 160;

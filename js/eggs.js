@@ -433,3 +433,95 @@ export async function liftoff(items) {
     restore(actors);
   }
 }
+
+const SCRAMBLE_MS = 2600;
+const SCRAMBLE_TICK_MS = 90;
+
+// The page glitches and every emoji scrambles into another, then it all snaps back.
+export async function hacked(items) {
+  if (reducedMotion.matches || document.hidden) return;
+  const root = document.documentElement;
+  const actors = standIns(items);
+  const glyphs = actors.map(({ ghost }) => ghost.textContent).filter(Boolean);
+  const scramble = setInterval(() => {
+    actors.forEach(({ ghost }) => { ghost.textContent = choose(glyphs); });
+  }, SCRAMBLE_TICK_MS);
+  root.classList.add('hacked');
+  try {
+    await wait(SCRAMBLE_MS);
+  } finally {
+    clearInterval(scramble);
+    root.classList.remove('hacked');
+    restore(actors);
+  }
+}
+
+const SWIPE_MIN = 30;
+const GOAL_SIZE = 150;
+const KEEPER_REACH = 32;
+const DIVES = [-52, 0, 52];
+
+// Resolves with the next upward swipe on the layer.
+const nextSwipe = layer => new Promise(resolve => {
+  let from = null;
+  const down = event => { from = { x: event.clientX, y: event.clientY }; };
+  const up = event => {
+    if (!from) return;
+    const dx = event.clientX - from.x;
+    const dy = event.clientY - from.y;
+    from = null;
+    if (dy < -SWIPE_MIN) {
+      layer.removeEventListener('pointerdown', down);
+      layer.removeEventListener('pointerup', up);
+      resolve({ dx, dy });
+    }
+  };
+  layer.addEventListener('pointerdown', down);
+  layer.addEventListener('pointerup', up);
+});
+
+// Swipe up to shoot past a keeper who dives at random; the shootout ends on the first goal.
+export async function shootout() {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  layer.classList.add('fairway');
+  const goal = { x: w / 2, y: h * .22 };
+  const spot = { x: w / 2, y: h * .78 };
+  const net = prop(layer, '🥅', GOAL_SIZE, goal.x, goal.y);
+  const keeper = prop(layer, '🧤', 44, goal.x, goal.y + GOAL_SIZE * .28);
+  const ball = prop(layer, '⚽', 36, spot.x, spot.y);
+  try {
+    let scored = false;
+    while (!scored) {
+      const { dx, dy } = await nextSwipe(layer);
+      const reach = goal.y - spot.y;
+      const aim = Math.min(Math.max(dx / dy * reach, 12 - spot.x), w - 12 - spot.x);
+      const dive = choose(DIVES);
+      const onTarget = Math.abs(aim) < GOAL_SIZE * .42;
+      const saved = Math.abs(aim - dive) < KEEPER_REACH;
+      scored = onTarget && !saved;
+      const flight = ball.animate([
+        { transform: 'translate(0, 0) scale(1) rotate(0deg)' },
+        { transform: `translate(${aim}px, ${reach}px) scale(.6) rotate(540deg)` }
+      ], { duration: 450, easing: 'ease-out', fill: 'forwards' });
+      const leap = keeper.animate([
+        { transform: 'translateX(0) rotate(0deg)' },
+        { transform: `translateX(${dive}px) rotate(${dive * .6}deg)` }
+      ], { duration: 350, easing: 'ease-out', fill: 'forwards' });
+      await Promise.all([flight.finished, leap.finished]);
+      if (scored) {
+        particles(net, ['🎉', '✨', '⚽'], 14);
+        await net.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }],
+          { duration: 300, iterations: 3 }).finished;
+      } else {
+        await wait(500);
+        flight.cancel();
+        leap.cancel();
+      }
+    }
+  } finally {
+    layer.remove();
+  }
+}

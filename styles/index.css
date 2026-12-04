@@ -229,3 +229,8 @@ html.night{background:#0a1030;color:#e8ecff;transition:background .6s}
 .golf-ball{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.5);will-change:transform}
 .aim{position:absolute;left:0;top:-2px;width:0;height:4px;border-radius:2px;background:rgba(255,255,255,.75);transform-origin:0 50%;pointer-events:none}
 .chute{position:absolute;left:50%;bottom:70%;translate:-50% 0;font-size:1.3em;line-height:1}
+html.tipsy .page{animation:tipsy-sway 1.6s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes tipsy-sway{from{transform:rotate(-2.5deg) translateX(-8px) skewX(2deg);filter:blur(0)}50%{filter:blur(2px)}to{transform:rotate(2.5deg) translateX(8px) skewX(-2deg);filter:blur(.4px)}}
+html.hacked{filter:invert(1) hue-rotate(180deg)}
+html.hacked :is(.page,.emoji-actor){animation:hacked-jitter .18s steps(2) infinite}
+@keyframes hacked-jitter{0%{translate:0 0}25%{translate:-4px 1px}50%{translate:3px -2px}75%{translate:-2px 2px}100%{translate:4px 0}}
