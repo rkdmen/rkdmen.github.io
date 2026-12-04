@@ -151,7 +151,7 @@ function bite(el) {
   return play(el, { rotate: [0, -7, 5, 0], scale: [1, .94, 1] }, { duration: .35 });
 }
 
-const STAY_PUT = ['shuffle', 'apple', 'liberty', 'crawl', 'sushi'];
+export const STAY_PUT = ['shuffle', 'apple', 'liberty', 'crawl', 'sushi'];
 
 // Two random emojis trade places over arcs, pause, and come back along the other side.
 function swapPair(emojis) {

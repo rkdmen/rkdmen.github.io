@@ -1,4 +1,4 @@
-import { behaviors } from './behaviors.js';
+import { behaviors, STAY_PUT } from './behaviors.js';
 import { surprise } from './celebration.js';
 import { reducedMotion, rand, choose } from './engine.js';
 import { entrance } from './intro.js';
@@ -6,7 +6,8 @@ import { coffeeSteam, idleTrails, bloodDrops, torchFlicker } from './trails.js';
 import { cycleGreeting } from './greeting.js';
 import { waveFlags } from './flags.js';
 import { startStarfield } from './stars.js';
-import { blackHole, slotMachine, avalanche, nightMode, corkPop, skyline, golfGame, liftoff, hacked, shootout } from './eggs.js';
+import { blackHole, slotMachine, avalanche, nightMode, corkPop, skyline, golfGame, liftoff, hacked, shootout,
+  roadTrip, flyover, bullRun, heartShower, grill, reshuffle } from './eggs.js';
 
 const emojis = [...document.querySelectorAll('.emoji')];
 const drinks = emojis.filter(el => ['cheers', 'wine', 'sway'].includes(el.dataset.action));
@@ -22,6 +23,7 @@ const coin = emojis.find(el => el.dataset.action === 'coin');
 const moon = emojis.find(el => el.getAttribute('aria-label') === 'Moon');
 const golfFlag = emojis.find(el => el.getAttribute('aria-label') === 'Golf');
 const champagne = emojis.find(el => el.dataset.action === 'champagne');
+const byAction = action => emojis.find(el => el.dataset.action === action);
 const rowItems = () => [...document.querySelectorAll('.emoji-line > *')];
 const foodRow = emojis.filter(el => el.parentElement === coffee?.parentElement);
 const vehicles = {
@@ -101,6 +103,13 @@ onHold(vehicles.board, () => takeover(avalanche));
 onHold(moon, () => takeover(() => nightMode(moon)));
 onHold(emojis.find(el => el.dataset.action === 'code'), () => takeover(() => hacked(rowItems())));
 onHold(emojis.find(el => el.dataset.action === 'wine'), () => pageMode('tipsy', 5000));
+onHold(coffee, caffeine);
+onHold(vehicles.plane, () => flyover(foodRow.map(el => el.textContent).join('')));
+onHold(heart, () => {
+  pageMode('heartbeat', 4000);
+  heartShower(emojis);
+});
+onHold(byAction('shuffle'), () => takeover(() => reshuffle(emojis.filter(el => !STAY_PUT.includes(el.dataset.action) && getComputedStyle(el).visibility !== 'hidden'))));
 
 // Runs once `count` taps land with no more than `gap` ms between them.
 function onTaps(el, count, gap, run) {
@@ -125,12 +134,24 @@ function pageMode(name, ms) {
 }
 const disco = () => pageMode('disco', 5000);
 
+const RUSH_MS = 5000;
+// Everything fidgets at once.
+function caffeine() {
+  if (reducedMotion.matches || document.documentElement.classList.contains('wired')) return;
+  pageMode('wired', RUSH_MS);
+  const rush = setInterval(() => trigger(choose(emojis)), 60);
+  setTimeout(() => clearInterval(rush), RUSH_MS);
+}
+
 onTaps(coin, 2, 400, () => takeover(() => slotMachine(foodRow, coin)));
 onTaps(title, 2, 400, disco);
 onTaps(champagne, 2, 400, () => corkPop(champagne, emojis));
 onTaps(statue, 2, 400, () => takeover(() => skyline(statue)));
 onTaps(golfFlag, 2, 400, () => takeover(golfGame));
 onTaps(ball, 2, 400, () => takeover(shootout));
+onTaps(vehicles.car, 2, 400, () => takeover(() => roadTrip(vehicles.car)));
+onTaps(byAction('charge'), 2, 400, () => takeover(() => bullRun(byAction('charge'))));
+onTaps(byAction('sizzle'), 2, 400, () => grill(foodRow.slice(foodRow.indexOf(byAction('sushi')))));
 
 const launch = () => takeover(() => liftoff(rowItems()));
 const SWIPE_PX = 160;

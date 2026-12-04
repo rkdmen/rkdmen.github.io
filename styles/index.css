@@ -234,3 +234,13 @@ html.tipsy .page{animation:tipsy-sway 1.6s ease-in-out infinite alternate;transf
 html.hacked{filter:invert(1) hue-rotate(180deg)}
 html.hacked :is(.page,.emoji-actor){animation:hacked-jitter .18s steps(2) infinite}
 @keyframes hacked-jitter{0%{translate:0 0}25%{translate:-4px 1px}50%{translate:3px -2px}75%{translate:-2px 2px}100%{translate:4px 0}}
+html.wired .page{animation:hacked-jitter .12s steps(2) infinite}
+html.heartbeat .page{animation:heartbeat .8s ease-in-out infinite;transform-origin:50% 30%}
+@keyframes heartbeat{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.035)}24%{transform:scale(1)}32%{transform:scale(1.025)}}
+.road{position:absolute;left:0;right:0;bottom:0;height:44px;background:#3a3d42 repeating-linear-gradient(90deg,#f2d24b 0 26px,transparent 26px 52px) 0 50%/52px 4px repeat-x;animation:road-roll .35s linear infinite}
+@keyframes road-roll{to{background-position:52px 50%}}
+.flyover{position:absolute;left:0;display:flex;align-items:center;white-space:nowrap}
+.flyover-banner{padding:4px 10px;border:2px solid #cd2e3a;border-radius:4px;background:#fff;font-size:22px;line-height:1.3;animation:banner-flap .5s ease-in-out infinite alternate;transform-origin:100% 50%}
+@keyframes banner-flap{from{transform:rotate(-2deg) skewY(-2deg)}to{transform:rotate(2deg) skewY(2deg)}}
+.flyover-rope{width:38px;height:2px;background:#8a8f98}
+.flyover-plane{font-size:64px;line-height:1;transform:rotate(45deg)}

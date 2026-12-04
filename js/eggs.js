@@ -1,6 +1,6 @@
 import { play, reducedMotion, makeStandIn, rand, choose, particles } from './engine.js';
 import { onScreen } from './gravity.js';
-import { moneyRain, rocketSmoke, champagneBubbles, torchFire } from './trails.js';
+import { moneyRain, rocketSmoke, champagneBubbles, torchFire, floatUp } from './trails.js';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -524,4 +524,172 @@ export async function shootout() {
   } finally {
     layer.remove();
   }
+}
+
+const SCENERY = ['🌲', '🏔️', '🌵', '🌳', '⛰️', '🌴'];
+const CRUISE_MS = 3600;
+
+// The car leaves its slot for a drive along a road at the bottom, scenery sliding past.
+export async function roadTrip(car) {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  const road = document.createElement('div');
+  road.className = 'road';
+  layer.append(road);
+  car.style.visibility = 'hidden';
+  try {
+    const scenery = Array.from({ length: 7 }, (_, i) => prop(layer, choose(SCENERY), rand(30, 54), 0, h - 62).animate([
+      { transform: 'translateX(-60px)' },
+      { transform: `translateX(${w + 60}px)` }
+    ], { duration: 2200, delay: i * 420, easing: 'linear', fill: 'both' }).finished);
+    // The car glyph faces left, so it enters from the right and exits left.
+    const drive = prop(layer, '🚗', 46, 0, h - 26).animate([
+      { transform: `translate(${w + 50}px, 0)` },
+      { transform: `translate(${w * .5}px, 0)`, offset: .15 },
+      { transform: `translate(${w * .5}px, -3px)`, offset: .5 },
+      { transform: `translate(${w * .5}px, 0)`, offset: .85 },
+      { transform: 'translate(-50px, 0)' }
+    ], { duration: CRUISE_MS + 1200, easing: 'ease-in-out', fill: 'both' }).finished;
+    await Promise.all([
+      road.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 300, fill: 'both' }).finished,
+      ...scenery,
+      drive
+    ]);
+  } finally {
+    car.style.visibility = '';
+    layer.remove();
+  }
+}
+
+// A big plane crosses the screen towing a banner of emojis.
+export async function flyover(banner) {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const layer = stage();
+  const tow = document.createElement('div');
+  tow.className = 'flyover';
+  tow.style.top = `${innerHeight * .42}px`;
+  const flag = document.createElement('span');
+  flag.className = 'flyover-banner';
+  flag.textContent = banner;
+  const rope = document.createElement('i');
+  rope.className = 'flyover-rope';
+  const plane = document.createElement('span');
+  plane.className = 'flyover-plane';
+  plane.textContent = '✈️';
+  tow.append(flag, rope, plane);
+  layer.append(tow);
+  try {
+    const length = tow.getBoundingClientRect().width;
+    await tow.animate([
+      { transform: `translate(${-length}px, 20px)` },
+      { transform: `translate(${(w - length) / 2}px, -20px)` },
+      { transform: `translate(${w}px, 10px)` }
+    ], { duration: 5200, easing: 'linear', fill: 'both' }).finished;
+  } finally {
+    layer.remove();
+  }
+}
+
+// The bull paws back, charges a red cape at the left edge, and comes back around from the right.
+export async function bullRun(bull) {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const layer = stage();
+  const [actor] = standIns([bull]);
+  if (!actor) {
+    layer.remove();
+    return;
+  }
+  const { ghost, rect } = actor;
+  const cape = prop(layer, '🟥', 34, 34, rect.top + rect.height / 2);
+  const toCape = -(rect.left - 50);
+  try {
+    await cape.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 250, fill: 'both' }).finished;
+    await ghost.animate([
+      { transform: 'translateX(0) rotate(0deg)' },
+      { transform: 'translateX(14px) rotate(8deg)', offset: .35, easing: 'ease-in' },
+      { transform: `translateX(${toCape}px) rotate(-6deg)` }
+    ], { duration: 900, fill: 'forwards' }).finished;
+    cape.animate([
+      { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+      { transform: 'translate(20px, -90px) rotate(-220deg)', opacity: 0 }
+    ], { duration: 450, easing: 'ease-out', fill: 'forwards' });
+    await ghost.animate([
+      { transform: `translateX(${toCape}px) rotate(-6deg)` },
+      { transform: `translateX(${-(rect.right + 60)}px) rotate(-6deg)` }
+    ], { duration: 220, easing: 'linear', fill: 'forwards' }).finished;
+    await ghost.animate([
+      { transform: `translateX(${w - rect.left + 60}px)` },
+      { transform: 'translateX(0)' }
+    ], { duration: 650, easing: 'ease-out', fill: 'forwards' }).finished;
+  } finally {
+    restore([actor]);
+    layer.remove();
+  }
+}
+
+const HEARTS = ['❤️', '💕', '💗'];
+
+// Hearts drift up from every emoji.
+export function heartShower(emojis) {
+  if (reducedMotion.matches || document.hidden) return;
+  emojis.filter(onScreen).forEach(el => setTimeout(() => floatUp(el, HEARTS, 1), rand(0, 2800)));
+}
+
+// Flames lick under each food emoji while it flips like on a grill, then it smokes.
+export async function grill(foods) {
+  if (reducedMotion.matches || document.hidden) return;
+  const layer = stage();
+  try {
+    await Promise.all(foods.filter(onScreen).map(async (el, i) => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const fire = prop(layer, '🔥', r.width * .7, x, r.bottom + 2);
+      const burning = fire.animate([
+        { transform: 'scale(.6) rotate(-6deg)', opacity: .7 },
+        { transform: 'scale(1.1) rotate(6deg)', opacity: 1 }
+      ], { duration: 160, iterations: Infinity, direction: 'alternate' });
+      await wait(300 + i * 110);
+      await play(el, { rotateX: [0, 180, 360], y: [0, -16, 0] }, { duration: .7 });
+      for (let puff = 0; puff < 3; puff++) {
+        rocketSmoke(x + rand(-4, 4), r.top);
+      }
+      await wait(500);
+      burning.cancel();
+      fire.remove();
+    }));
+  } finally {
+    layer.remove();
+  }
+}
+
+// Shuffles the given emojis among their own slots for good, sliding each to its new place.
+export async function reshuffle(emojis) {
+  if (reducedMotion.matches || document.hidden) return;
+  const before = new Map(emojis.map(el => [el, el.getBoundingClientRect()]));
+  const slots = emojis.map(el => {
+    const slot = document.createComment('');
+    el.before(slot);
+    return slot;
+  });
+  // Fisher-Yates
+  const order = [...emojis];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  slots.forEach((slot, i) => slot.replaceWith(order[i]));
+  dispatchEvent(new Event('resize'));
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await Promise.all(emojis.map(el => {
+    const from = before.get(el);
+    const to = el.getBoundingClientRect();
+    return el.animate([
+      { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) rotate(${rand(-200, 200)}deg)` },
+      { transform: 'translate(0, 0) rotate(0deg)' }
+    ], { duration: rand(700, 1100), easing: 'cubic-bezier(.3, 1.3, .5, 1)' }).finished;
+  }));
 }
