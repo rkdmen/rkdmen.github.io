@@ -693,3 +693,284 @@ export async function reshuffle(emojis) {
     ], { duration: rand(700, 1100), easing: 'cubic-bezier(.3, 1.3, .5, 1)' }).finished;
   }));
 }
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const CHART_POINTS = 28;
+const CHART_MS = 4200;
+
+// Fraction of the screen height the chart sits at: a rally, a crash, a recovery.
+function chartLevel(t) {
+  if (t < .55) return .72 - (t / .55) * .42;
+  if (t < .68) return .3 + ((t - .55) / .13) * .5;
+  return .8 - ((t - .68) / .32) * .6;
+}
+
+// A price chart draws across the screen with the ant riding it up, down and back up.
+export async function stockTicker(ant) {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  const points = Array.from({ length: CHART_POINTS }, (_, i) => {
+    const t = i / (CHART_POINTS - 1);
+    return { t, x: t * w, y: h * (chartLevel(t) + rand(-.02, .02)) };
+  });
+  const chart = document.createElementNS(SVG_NS, 'svg');
+  chart.setAttribute('class', 'ticker');
+  const line = document.createElementNS(SVG_NS, 'polyline');
+  line.setAttribute('points', points.map(({ x, y }) => `${x},${y}`).join(' '));
+  chart.append(line);
+  layer.append(chart);
+  const low = points.reduce((a, b) => (b.y > a.y ? b : a));
+  const last = points[points.length - 1];
+  ant.style.visibility = 'hidden';
+  try {
+    prop(layer, '📉', 40, low.x, low.y + 34).animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
+      { duration: 250, delay: CHART_MS * low.t, fill: 'both' });
+    await Promise.all([
+      chart.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+        { duration: CHART_MS, easing: 'linear', fill: 'both' }).finished,
+      // The ant glyph faces left, so it is mirrored to climb right.
+      prop(layer, '🐜', 30, 0, 0).animate(points.map(({ t, x, y }) => (
+        { transform: `translate(${x}px, ${y - 14}px) scaleX(-1)`, offset: t }
+      )), { duration: CHART_MS, easing: 'linear', fill: 'both' }).finished
+    ]);
+    await prop(layer, '📈', 48, last.x - 40, last.y + 44).animate([{ transform: 'scale(0)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
+      { duration: 450, fill: 'both' }).finished;
+    await wait(600);
+  } finally {
+    ant.style.visibility = '';
+    layer.remove();
+  }
+}
+
+const HEIST_ANTS = 4;
+const HEIST_MS = 1800;
+
+// Ants lift the food, carry it off the right edge and bring it back from the left.
+export async function antHeist(food) {
+  if (reducedMotion.matches || document.hidden) return;
+  const [actor] = standIns([food]);
+  if (!actor) return;
+  const { ghost, rect } = actor;
+  const layer = stage();
+  const ants = Array.from({ length: HEIST_ANTS }, (_, i) => (
+    prop(layer, '🐜', rect.width * .4, rect.left + (i + .5) * rect.width / HEIST_ANTS, rect.bottom + 2)
+  ));
+  const carry = (from, to) => Promise.all([
+    ghost.animate([{ transform: `translate(${from}px, -8px)` }, { transform: `translate(${to}px, -8px)` }],
+      { duration: HEIST_MS, easing: 'linear', fill: 'forwards' }).finished,
+    ...ants.map(ant => ant.animate([{ transform: `translateX(${from}px) scaleX(-1)` }, { transform: `translateX(${to}px) scaleX(-1)` }],
+      { duration: HEIST_MS, easing: 'linear', fill: 'forwards' }).finished)
+  ]);
+  try {
+    await carry(0, innerWidth - rect.left + 60);
+    await wait(500);
+    await carry(-(rect.right + 60), 0);
+  } finally {
+    restore([actor]);
+    layer.remove();
+  }
+}
+
+// Shoe boxes drop from the top, burst open, and sneakers bounce out of them.
+export async function shoeDrop() {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const landed = h + 10;
+  const layer = stage();
+  try {
+    await Promise.all(Array.from({ length: 7 }, async (_, i) => {
+      const box = prop(layer, '📦', 42, rand(w * .08, w * .92), -40);
+      await box.animate([
+        { transform: 'translateY(0)', easing: 'ease-in' },
+        { transform: `translateY(${landed}px)`, offset: .7, easing: 'ease-out' },
+        { transform: `translateY(${landed - 30}px)`, offset: .85, easing: 'ease-in' },
+        { transform: `translateY(${landed}px)` }
+      ], { duration: 900, delay: i * 180, fill: 'both' }).finished;
+      box.textContent = '👟';
+      particles(box, ['✨'], 5);
+      await box.animate([
+        { transform: `translateY(${landed}px) rotate(0deg)`, easing: 'ease-out' },
+        { transform: `translate(${rand(-60, 60)}px, ${landed - 170}px) rotate(${rand(-200, 200)}deg)`, easing: 'ease-in' },
+        { transform: `translate(${rand(-90, 90)}px, ${landed + 140}px) rotate(360deg)` }
+      ], { duration: 1100, fill: 'forwards' }).finished;
+    }));
+  } finally {
+    layer.remove();
+  }
+}
+
+const PLATES = ['🍣', '🍤', '🍙', '🍱', '🥟', '🍥'];
+const BELT_MS = 6000;
+
+// Plates loop past on a conveyor; tap each one to eat it, and the bar closes when none are left.
+export async function sushiBelt() {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const y = innerHeight * .55;
+  const layer = stage();
+  layer.classList.add('fairway', 'sushi-bar');
+  const belt = document.createElement('div');
+  belt.className = 'belt';
+  belt.style.top = `${y + 16}px`;
+  layer.append(belt);
+  try {
+    await new Promise(resolve => {
+      let left = PLATES.length;
+      PLATES.forEach((glyph, i) => {
+        const plate = prop(layer, glyph, 46, 0, y);
+        plate.animate([{ transform: `translateX(${w + 40}px)` }, { transform: 'translateX(-40px)' }],
+          { duration: BELT_MS, delay: -i * BELT_MS / PLATES.length, iterations: Infinity });
+        plate.addEventListener('pointerdown', () => {
+          particles(plate, ['✨', '😋'], 6);
+          plate.remove();
+          left -= 1;
+          if (!left) resolve();
+        }, { once: true });
+      });
+    });
+    await wait(500);
+  } finally {
+    layer.remove();
+  }
+}
+
+// The apple drops and bounces on the bottom edge, everything else falls after it, then all spring home.
+export async function newton(apple, others) {
+  if (reducedMotion.matches || document.hidden) return;
+  const h = innerHeight;
+  const actors = standIns([apple, ...others]);
+  const drop = ({ el, ghost, rect }) => {
+    const fall = h - rect.bottom;
+    return ghost.animate([
+      { transform: 'translateY(0)', easing: 'ease-in' },
+      { transform: `translateY(${fall}px)`, offset: .3, easing: 'ease-out' },
+      { transform: `translateY(${fall * .75}px)`, offset: .42, easing: 'ease-in' },
+      { transform: `translateY(${fall}px)`, offset: .54 },
+      { transform: `translateY(${fall}px)`, offset: .7, easing: 'cubic-bezier(.3, 1.4, .5, 1)' },
+      { transform: 'translateY(0)' }
+    ], { duration: 2400, delay: el === apple ? 0 : rand(500, 1000), fill: 'both' }).finished;
+  };
+  try {
+    await Promise.all(actors.map(drop));
+  } finally {
+    restore(actors);
+  }
+}
+
+const TAEGEUK_MS = 5000;
+const ORBIT_STEPS = 16;
+
+// Everything gathers into a ring that circles a spinning taegeuk, then returns home.
+export async function taegeuk(items) {
+  if (reducedMotion.matches || document.hidden) return;
+  const cx = innerWidth / 2;
+  const cy = innerHeight / 2;
+  const radius = Math.min(innerWidth, innerHeight) * .36;
+  const layer = stage();
+  const disc = document.createElement('i');
+  disc.className = 'taegeuk';
+  Object.assign(disc.style, { left: `${cx}px`, top: `${cy}px`, width: `${radius * 1.3}px`, height: `${radius * 1.3}px` });
+  layer.append(disc);
+  const actors = standIns(items);
+  try {
+    disc.animate([
+      { transform: 'scale(0) rotate(0deg)' },
+      { transform: 'scale(1) rotate(180deg)', offset: .2 },
+      { transform: 'scale(1) rotate(900deg)', offset: .8 },
+      { transform: 'scale(0) rotate(1080deg)' }
+    ], { duration: TAEGEUK_MS, fill: 'both' });
+    await Promise.all(actors.map(({ ghost, rect }, i) => {
+      const homeX = rect.left + rect.width / 2;
+      const homeY = rect.top + rect.height / 2;
+      const orbit = Array.from({ length: ORBIT_STEPS + 1 }, (_, step) => {
+        const angle = 2 * Math.PI * (i / actors.length + step / ORBIT_STEPS);
+        return {
+          transform: `translate(${cx + radius * Math.cos(angle) - homeX}px, ${cy + radius * Math.sin(angle) - homeY}px)`,
+          offset: .2 + .6 * step / ORBIT_STEPS
+        };
+      });
+      return ghost.animate([{ transform: 'translate(0, 0)' }, ...orbit, { transform: 'translate(0, 0)' }],
+        { duration: TAEGEUK_MS, fill: 'both' }).finished;
+    }));
+  } finally {
+    restore(actors);
+    layer.remove();
+  }
+}
+
+const GATE_GAP = 130;
+const GATE_SPEED = .32;
+const GATES_TO_WIN = 5;
+
+// Steer the boarder between the flags; the run ends after five gates in a row.
+export async function slalom() {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const riderY = h * .75;
+  const layer = stage();
+  layer.classList.add('fairway', 'piste');
+  const rider = prop(layer, '🏂', 44, 0, 0);
+  const flags = [prop(layer, '🚩', 30, 0, 0), prop(layer, '🚩', 30, 0, 0)];
+  const score = prop(layer, '', 18, w / 2, 28);
+  const newGate = () => ({ x: rand(GATE_GAP, w - GATE_GAP), y: -40, judged: false });
+  let x = w / 2;
+  let gate = newGate();
+  let streak = 0;
+  let frame = 0;
+  const steer = event => { x = event.clientX; };
+  layer.addEventListener('pointerdown', steer);
+  layer.addEventListener('pointermove', steer);
+  try {
+    await new Promise(resolve => {
+      let last = performance.now();
+      const step = now => {
+        gate.y += GATE_SPEED * Math.min(now - last, 33);
+        last = now;
+        if (!gate.judged && gate.y >= riderY) {
+          gate.judged = true;
+          streak = Math.abs(x - gate.x) < GATE_GAP / 2 ? streak + 1 : 0;
+        }
+        if (gate.y > h + 40) gate = newGate();
+        rider.style.transform = `translate(${x}px, ${riderY}px)`;
+        flags.forEach((flag, i) => {
+          flag.style.transform = `translate(${gate.x + (i - .5) * GATE_GAP}px, ${gate.y}px)`;
+        });
+        score.textContent = '●'.repeat(streak) + '○'.repeat(GATES_TO_WIN - streak);
+        if (streak === GATES_TO_WIN) {
+          resolve();
+        } else {
+          frame = requestAnimationFrame(step);
+        }
+      };
+      frame = requestAnimationFrame(step);
+    });
+    particles(rider, ['✨', '🎉', '❄️'], 12);
+    await wait(700);
+  } finally {
+    cancelAnimationFrame(frame);
+    layer.remove();
+  }
+}
+
+// Everything tumbles loose and settles back into place.
+export async function snowGlobe(items) {
+  if (reducedMotion.matches || document.hidden) return;
+  const w = innerWidth;
+  const h = innerHeight;
+  const tumble = () => `translate(${rand(-w * .3, w * .3)}px, ${rand(-h * .3, h * .3)}px) rotate(${rand(-360, 360)}deg)`;
+  const actors = standIns(items);
+  try {
+    await Promise.all(actors.map(({ ghost }) => ghost.animate([
+      { transform: 'translate(0, 0) rotate(0deg)' },
+      { transform: tumble() },
+      { transform: tumble() },
+      { transform: 'translate(0, 0) rotate(0deg)' }
+    ], { duration: 2400, easing: 'ease-in-out' }).finished));
+  } finally {
+    restore(actors);
+  }
+}

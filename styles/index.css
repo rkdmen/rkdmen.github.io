@@ -244,3 +244,17 @@ html.heartbeat .page{animation:heartbeat .8s ease-in-out infinite;transform-orig
 @keyframes banner-flap{from{transform:rotate(-2deg) skewY(-2deg)}to{transform:rotate(2deg) skewY(2deg)}}
 .flyover-rope{width:38px;height:2px;background:#8a8f98}
 .flyover-plane{font-size:64px;line-height:1;transform:rotate(45deg)}
+.ticker{position:absolute;inset:0;width:100%;height:100%}
+.ticker polyline{fill:none;stroke:#2fbf71;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+html.melting .emoji{animation:melt 4s ease-in-out;transform-origin:50% 0}
+html.melting .emoji:nth-child(even){animation-delay:.25s}
+@keyframes melt{0%,100%{scale:1 1;translate:0 0;filter:none}45%,60%{scale:.85 1.9;translate:0 .35em;filter:blur(1.2px) sepia(1) saturate(2.5) hue-rotate(-25deg)}}
+.sushi-bar{background:rgba(20,14,10,.9);cursor:default}
+.sushi-bar .egg-prop{cursor:pointer}
+.belt{position:absolute;left:0;right:0;height:34px;background:#6b4a2f repeating-linear-gradient(90deg,#8a6240 0 30px,transparent 30px 60px);animation:belt-roll .6s linear infinite}
+@keyframes belt-roll{to{background-position:-60px 0}}
+.taegeuk{position:absolute;translate:-50% -50%;border-radius:50%;overflow:hidden;background:linear-gradient(#cd2e3a 50%,#0047a0 50%)}
+.taegeuk::before,.taegeuk::after{content:"";position:absolute;top:25%;width:50%;height:50%;border-radius:50%}
+.taegeuk::before{left:0;background:#cd2e3a}
+.taegeuk::after{right:0;background:#0047a0}
+.piste{background:linear-gradient(#f4f9ff,#cfe2f5);color:#27405c;cursor:none}

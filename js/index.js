@@ -1,13 +1,14 @@
 import { behaviors, STAY_PUT } from './behaviors.js';
 import { surprise } from './celebration.js';
-import { reducedMotion, rand, choose } from './engine.js';
+import { play, reducedMotion, rand, choose } from './engine.js';
 import { entrance } from './intro.js';
 import { coffeeSteam, idleTrails, bloodDrops, torchFlicker } from './trails.js';
 import { cycleGreeting } from './greeting.js';
 import { waveFlags } from './flags.js';
 import { startStarfield } from './stars.js';
 import { blackHole, slotMachine, avalanche, nightMode, corkPop, skyline, golfGame, liftoff, hacked, shootout,
-  roadTrip, flyover, bullRun, heartShower, grill, reshuffle } from './eggs.js';
+  roadTrip, flyover, bullRun, heartShower, grill, reshuffle, stockTicker, antHeist, shoeDrop, sushiBelt, newton,
+  taegeuk, slalom, snowGlobe } from './eggs.js';
 
 const emojis = [...document.querySelectorAll('.emoji')];
 const drinks = emojis.filter(el => ['cheers', 'wine', 'sway'].includes(el.dataset.action));
@@ -110,6 +111,9 @@ onHold(heart, () => {
   heartShower(emojis);
 });
 onHold(byAction('shuffle'), () => takeover(() => reshuffle(emojis.filter(el => !STAY_PUT.includes(el.dataset.action) && getComputedStyle(el).visibility !== 'hidden'))));
+onHold(byAction('crawl'), () => takeover(() => antHeist(choose(foodRow.slice(foodRow.indexOf(byAction('sizzle')))))));
+onHold(byAction('bite'), () => pageMode('melting', 4250));
+onHold(byAction('korea'), () => takeover(() => taegeuk(rowItems())));
 
 // Runs once `count` taps land with no more than `gap` ms between them.
 function onTaps(el, count, gap, run) {
@@ -152,6 +156,24 @@ onTaps(ball, 2, 400, () => takeover(shootout));
 onTaps(vehicles.car, 2, 400, () => takeover(() => roadTrip(vehicles.car)));
 onTaps(byAction('charge'), 2, 400, () => takeover(() => bullRun(byAction('charge'))));
 onTaps(byAction('sizzle'), 2, 400, () => grill(foodRow.slice(foodRow.indexOf(byAction('sushi')))));
+onTaps(byAction('crawl'), 2, 400, () => takeover(() => stockTicker(byAction('crawl'))));
+onTaps(byAction('stomp'), 2, 400, shoeDrop);
+onTaps(byAction('sushi'), 2, 400, () => takeover(sushiBelt));
+onTaps(byAction('apple'), 2, 400, () => takeover(() => newton(byAction('apple'), emojis.filter(el => el.dataset.action !== 'apple'))));
+onTaps(vehicles.board, 2, 400, () => takeover(slalom));
+
+const SHAKE_FORCE = 22;
+addEventListener('devicemotion', event => {
+  const { x, y, z } = event.acceleration ?? {};
+  if (Math.hypot(x ?? 0, y ?? 0, z ?? 0) > SHAKE_FORCE) takeover(() => snowGlobe(rowItems()));
+});
+
+const pageTitle = document.title;
+document.addEventListener('visibilitychange', () => {
+  document.title = document.hidden ? '👀' : pageTitle;
+  if (document.hidden || reducedMotion.matches || surpriseRunning) return;
+  emojis.forEach((el, i) => play(el, { rotate: [0, -20, 20, -12, 0] }, { duration: .7, delay: i * .02 }));
+});
 
 const launch = () => takeover(() => liftoff(rowItems()));
 const SWIPE_PX = 160;
