@@ -258,3 +258,11 @@ html.melting .emoji:nth-child(even){animation-delay:.25s}
 .taegeuk::before{left:0;background:#cd2e3a}
 .taegeuk::after{right:0;background:#0047a0}
 .piste{background:linear-gradient(#f4f9ff,#cfe2f5);color:#27405c;cursor:none}
+.boss-arena{background:radial-gradient(circle at 50% 20%,#3a1030,#0b0410 70%);cursor:none;transition:background .4s}
+.boss-arena.rage{background:radial-gradient(circle at 50% 20%,#7a0f1c,#16030a 70%)}
+.boss-arena.shaking{animation:hacked-jitter .12s steps(2) infinite}
+.boss-meter{position:absolute;left:10%;right:10%;top:14px;height:10px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
+.boss-meter i{display:block;height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#ff3e81,#ff9e31)}
+.boss-charge{top:auto;bottom:14px;height:6px}
+.boss-charge i{width:0;background:linear-gradient(90deg,#49b8ff,#42d9ab)}
+.egg-prop.shielded{filter:drop-shadow(0 0 8px #7fd4ff) drop-shadow(0 0 16px #7fd4ff)}

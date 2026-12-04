@@ -104,7 +104,7 @@ export async function slotMachine(reels, coin) {
   }
 }
 
-function stage() {
+export function stage() {
   const layer = document.createElement('div');
   layer.className = 'party-stage';
   layer.setAttribute('aria-hidden', 'true');
@@ -113,7 +113,7 @@ function stage() {
 }
 
 // A glyph centred on a point of the stage.
-function prop(layer, text, size, x, y) {
+export function prop(layer, text, size, x, y) {
   const node = document.createElement('span');
   node.className = 'egg-prop';
   node.textContent = text;

@@ -9,6 +9,7 @@ import { startStarfield } from './stars.js';
 import { blackHole, slotMachine, avalanche, nightMode, corkPop, skyline, golfGame, liftoff, hacked, shootout,
   roadTrip, flyover, bullRun, heartShower, grill, reshuffle, stockTicker, antHeist, shoeDrop, sushiBelt, newton,
   taegeuk, slalom, snowGlobe } from './eggs.js';
+import { bossFight } from './boss.js';
 
 const emojis = [...document.querySelectorAll('.emoji')];
 const drinks = emojis.filter(el => ['cheers', 'wine', 'sway'].includes(el.dataset.action));
@@ -113,6 +114,12 @@ onHold(heart, () => {
 onHold(byAction('shuffle'), () => takeover(() => reshuffle(emojis.filter(el => !STAY_PUT.includes(el.dataset.action) && getComputedStyle(el).visibility !== 'hidden'))));
 onHold(byAction('crawl'), () => takeover(() => antHeist(choose(foodRow.slice(foodRow.indexOf(byAction('sizzle')))))));
 onHold(byAction('bite'), () => pageMode('melting', 4250));
+const graphemes = new Intl.Segmenter();
+const isSingleGlyph = text => [...graphemes.segment(text)].length === 1;
+onHold(byAction('devil'), () => takeover(async () => {
+  await bossFight(byAction('devil'), emojis.map(el => el.textContent).filter(isSingleGlyph));
+  await surprise(title, emojis);
+}));
 onHold(byAction('korea'), () => takeover(() => taegeuk(rowItems())));
 
 // Runs once `count` taps land with no more than `gap` ms between them.
