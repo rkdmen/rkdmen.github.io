@@ -2,7 +2,7 @@ import { reducedMotion, rand, choose, particles } from '../engine.js';
 import { createBossView } from './boss3d.js';
 import { wants3d } from './modes.js';
 import { wait, stage, prop, element } from './stage.js';
-import { FIGHTERS, BOSSES } from './bossRoster.js';
+import { FIGHTER, BOSSES } from './bossRoster.js';
 import { sfx, wakeSound, isMuted, toggleMute } from './sound.js';
 
 const BOSS_SIZE = 110;
@@ -317,6 +317,7 @@ export async function bossFight(devil, ammo) {
     h,
     layer,
     ammo,
+    fighter: FIGHTER,
     baseY: h * .24,
     health: meter(layer, 'boss-health'),
     charge: meter(layer, 'boss-charge'),
@@ -405,6 +406,8 @@ export async function bossFight(devil, ammo) {
 
   const steer = event => { player.aim = event.clientX; };
   layer.addEventListener('pointerdown', steer);
+  // Browsers only start audio from a tap.
+  layer.addEventListener('pointerdown', wakeSound, { once: true });
   layer.addEventListener('pointermove', steer);
   const exit = element(layer, 'button', 'boss-button boss-exit', '✕');
   exit.addEventListener('click', () => {
@@ -449,11 +452,9 @@ export async function bossFight(devil, ammo) {
   let cleared = false;
   let result = 'quit';
   try {
-    const loading = wants3d() ? createBossView(game) : undefined;
-    game.fighter = await pick(game, FIGHTERS);
-    game.view = await loading;
+    game.view = wants3d() ? await createBossView(game) : undefined;
     let beaten = 0;
-    while (game.fighter && !game.quit) {
+    while (!game.quit) {
       const foe = BOSSES[beaten % BOSSES.length];
       const lap = Math.floor(beaten / BOSSES.length);
       const stageNo = beaten % BOSSES.length;

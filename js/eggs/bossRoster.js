@@ -1,12 +1,7 @@
 import { rand, choose } from '../engine.js';
 
-// Who you can play as. `reach` is how close a hazard must get to hit; `glide` is how slowly the fighter follows your finger.
-export const FIGHTERS = [
-  { glyph: '🙋🏻‍♂️', hint: '⭐', size: 44, reach: 24, fireMs: 240, shotSize: 26, damage: 1, glide: 70 },
-  { glyph: '🐂', hint: '💥', size: 54, reach: 30, fireMs: 400, shotSize: 44, damage: 2.5, glide: 130 },
-  { glyph: '🐜', hint: '⚡', size: 26, reach: 13, fireMs: 140, shotSize: 18, damage: .7, glide: 70 },
-  { glyph: '🏂', hint: '💨', size: 42, reach: 22, fireMs: 220, shotSize: 24, damage: 1, glide: 20 }
-];
+// `reach` is how close a hazard must get to hit; `glide` is how slowly the fighter follows your finger.
+export const FIGHTER = { glyph: '🙋🏻‍♂️', size: 44, reach: 24, fireMs: 240, shotSize: 26, damage: 1, glide: 70 };
 
 const LANES = 5;
 const EDGE = 66;
