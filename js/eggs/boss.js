@@ -91,6 +91,7 @@ function clearField(game) {
     game[name] = [];
   });
   game.shadow.hidden = true;
+  game.boss.slam = null;
 }
 
 // The boss shakes over a shadow, drops on it, and climbs back.
@@ -330,7 +331,7 @@ export async function bossFight(devil, ammo) {
     hearts: prop(layer, '', 16, 52, 58),
     tally: prop(layer, `🏆 ${best}`, 16, w / 2, 58),
     lineup: prop(layer, '', 14, w / 2, 84),
-    boss: { node: prop(layer, '', BOSS_SIZE, 0, 0), x: w / 2, y: h * .24, hp: 1, hurt: 0, wince: 0, clock: 0, spin: 0, slam: null },
+    boss: { node: prop(layer, '', BOSS_SIZE, 0, 0), x: w / 2, y: h * .24, hp: 1, hurt: 0, wince: 0, gloating: false, clock: 0, spin: 0, slam: null },
     player: { node: prop(layer, '', 44, 0, 0), x: w / 2, y: h - CONTROL_STRIP - 44, aim: w / 2, charge: 0, lives: LIVES },
     side: { node: prop(layer, '🐜', 22, 0, 0), x: w / 2 },
     timers: {},
@@ -498,6 +499,7 @@ export async function bossFight(devil, ammo) {
     }
     if (result === 'lost') {
       player.node.textContent = '💀';
+      boss.gloating = true;
       sfx('lose');
       await boss.node.animate([
         { transform: bossAt(boss.x, boss.y, 'scale(1) rotate(0deg)') },

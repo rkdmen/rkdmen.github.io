@@ -1,4 +1,5 @@
 import { rand } from '../engine.js';
+import { wantsPixels } from './modes.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 const EMOJI_FONT = '100px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -34,7 +35,8 @@ export async function createBossView(game) {
   } catch {
     return undefined;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Drawn small and scaled up, so the 3D scene has the same chunky pixels as the rest of the page.
+  renderer.setPixelRatio(wantsPixels() ? 1 / 3 : Math.min(devicePixelRatio, 2));
   renderer.setSize(w, h);
   renderer.domElement.className = 'boss-canvas';
   layer.prepend(renderer.domElement);
@@ -174,7 +176,8 @@ export async function createBossView(game) {
     const punch = boss.hurt / HURT_MS;
     show(boss, worldX(boss.x) + punch * rand(-.25, .25), 1 + drop + ascent + Math.sin(now / 400) * .3, worldZ(boss.y) - punch * 1.6, Math.sin(boss.clock / 300) * .1 + punch * rand(-.2, .2));
     const bossSprite = sprites.get(boss)?.sprite;
-    bossSprite?.scale.multiplyScalar(1.5 + punch * .25);
+    const gloat = boss.gloating ? .8 + Math.sin(now / 90) * .25 : 0;
+    bossSprite?.scale.multiplyScalar(1.5 + punch * .25 + gloat);
     bossSprite?.material.color.setHex(punch > 0 ? 0xff5566 : 0xffffff);
     show(player, worldX(player.x), 0, 0, player.stun ? now / 90 : 0);
     show(game.side, worldX(game.side.x), 0, .6, 0);
@@ -247,6 +250,8 @@ export async function createBossView(game) {
       cancelAnimationFrame(frame);
       textures.forEach(texture => texture.dispose());
       renderer.dispose();
+      // Browsers allow only a handful of live WebGL contexts.
+      renderer.forceContextLoss();
     }
   };
 }

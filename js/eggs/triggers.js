@@ -12,7 +12,7 @@ import { bossFight } from './boss.js';
 import { openArcade } from './arcade.js';
 import { bestOf, keepLowest } from './scores.js';
 import { createTracker } from './tracker.js';
-import { applyTwoBit } from './modes.js';
+import { applySixteenBit } from './modes.js';
 
 const HOLD_MS = 600;
 const DOUBLE_TAP_MS = 400;
@@ -41,17 +41,22 @@ function pageMode(name, ms) {
   setTimeout(() => root.classList.remove(name), ms);
 }
 
+// Eggs that play on top of whatever else is running.
+const OVERLAYS = ['tipsy', 'caffeine', 'flyover', 'heartbeat', 'meltdown', 'disco', 'cork', 'grill', 'shoeDrop'];
+
 const graphemes = new Intl.Segmenter();
 const isSingleGlyph = text => [...graphemes.segment(text)].length === 1;
 
 // Every easter egg and the gesture that starts it. `takeover` runs a scene with the rest of the page paused.
 export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
-  applyTwoBit();
+  applySixteenBit();
   const by = action => emojis.find(el => el.dataset.action === action);
   const labelled = label => emojis.find(el => el.getAttribute('aria-label') === label);
   const rowItems = () => [...document.querySelectorAll('.emoji-line > *')];
-  const foodRow = emojis.filter(el => el.parentElement === by('steam')?.parentElement);
-  const foods = foodRow.slice(foodRow.indexOf(by('sushi')));
+  const foodLine = by('steam')?.parentElement;
+  // Read when used: a reshuffle changes who sits in the row.
+  const foodRow = () => emojis.filter(el => el.parentElement === foodLine);
+  const foods = ['sushi', 'sizzle', 'egg', 'croissant'].map(by);
   const movable = () => emojis.filter(el => !STAY_PUT.includes(el.dataset.action) && getComputedStyle(el).visibility !== 'hidden');
   const disco = () => pageMode('disco', 5000);
   const caffeine = () => {
@@ -86,7 +91,7 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],
     ['tipsy', by('wine'), () => pageMode('tipsy', 5000)],
     ['caffeine', by('steam'), caffeine],
-    ['flyover', by('fly'), () => flyover(foodRow.map(el => el.textContent).join(''))],
+    ['flyover', by('fly'), () => flyover(foodRow().map(el => el.textContent).join(''))],
     ['heartbeat', by('heart'), () => { pageMode('heartbeat', 4000); heartShower(emojis); }],
     ['reshuffle', by('shuffle'), () => takeover(() => reshuffle(movable()))],
     ['antHeist', by('crawl'), () => takeover(() => antHeist(choose(foods.filter(el => el !== by('sushi')))))],
@@ -97,7 +102,7 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
   ];
   const doubleTaps = [
     ['disco', title, disco],
-    ['slots', by('coin'), () => takeover(() => slotMachine(foodRow, by('coin')))],
+    ['slots', by('coin'), () => takeover(() => slotMachine(foodRow(), by('coin')))],
     ['cork', by('champagne'), () => corkPop(by('champagne'), emojis)],
     ['skyline', by('liberty'), () => takeover(() => skyline(by('liberty')))],
     ['golf', labelled('Golf'), () => takeover(golf.play)],
@@ -113,10 +118,16 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
   ];
   // Shake and the Konami code are left out of the count: no single device can do both.
   const found = createTracker([...holds, ...doubleTaps].map(([id]) => id).concat('liftoff', 'tabReturn'), arcade);
-  holds.forEach(([id, el, run]) => onHold(el, () => { found(id); run(); }));
-  doubleTaps.forEach(([id, el, run]) => onDoubleTap(el, () => { found(id); run(); }));
+  // A scene that needs the page neither starts nor counts as found while another one has it.
+  const discover = (id, run) => () => {
+    if (isBusy() && !OVERLAYS.includes(id)) return;
+    found(id);
+    run();
+  };
+  holds.forEach(([id, el, run]) => onHold(el, discover(id, run)));
+  doubleTaps.forEach(([id, el, run]) => onDoubleTap(el, discover(id, run)));
 
-  wireLiftoff(() => { found('liftoff'); takeover(() => liftoff(rowItems())); });
+  wireLiftoff(discover('liftoff', () => takeover(() => liftoff(rowItems()))));
   wireKonami(disco);
   wireShake(() => takeover(() => snowGlobe(rowItems())));
   wireTabReturn(() => {

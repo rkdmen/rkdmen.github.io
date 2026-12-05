@@ -76,9 +76,6 @@ html.all-found .headline{text-shadow:0 0 14px rgba(230,180,34,.75)}
 .links{background:radial-gradient(circle at var(--hole-x) var(--hole-y),#7fd069 0 70px,#5fb651 71px 78px,transparent 79px),repeating-linear-gradient(115deg,#3f9a48 0 46px,#37903f 46px 92px)}
 .bunker{position:absolute;border-radius:58% 42% 55% 45%/50% 60% 40% 50%;background:radial-gradient(#f3e3b3,#dcc68a);box-shadow:inset 0 3px 8px rgba(120,95,40,.45)}
 .pond{position:absolute;width:150px;height:96px;border-radius:50% 60% 45% 55%/55% 45% 60% 50%;background:radial-gradient(circle at 35% 35%,#9ad8ff,#3b8fd6);box-shadow:inset 0 0 0 4px rgba(255,255,255,.25),inset 0 4px 10px rgba(0,40,90,.4)}
-.two-bit-filter{position:absolute;width:0;height:0}
-html.two-bit{filter:url(#two-bit)}
-html.two-bit::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 1px,transparent 1px 3px)}
 .arcade-modes{top:auto;bottom:18%}
 .arcade-modes button{min-width:56px;padding:10px;font-size:28px;opacity:.45}
 .arcade-modes button[aria-pressed="true"]{opacity:1;border-color:#42d9ab;box-shadow:0 0 12px rgba(66,217,171,.6)}
@@ -92,3 +89,7 @@ html.two-bit::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:
 .carve{position:absolute;left:-9px;top:-3px;width:18px;height:6px;border-radius:3px;background:rgba(120,160,205,.55);pointer-events:none}
 .egg-prop.struck{filter:brightness(1.9) saturate(.4) drop-shadow(0 0 14px #ff4a6a)}
 .boss-health.struck{filter:brightness(1.8)}
+.pixel-filter{position:absolute;width:0;height:0}
+html.sixteen-bit{filter:url(#sixteen-bit)}
+html.sixteen-bit .boss-canvas{image-rendering:pixelated}
+html.sixteen-bit.hacked{filter:url(#sixteen-bit) invert(1) hue-rotate(180deg)}
