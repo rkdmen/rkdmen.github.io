@@ -1,5 +1,6 @@
 import { rand } from '../engine.js';
 import { wantsPixels } from './modes.js';
+import { spriteOf } from './pixels.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 const EMOJI_FONT = '100px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -36,7 +37,7 @@ export async function createBossView(game) {
     return undefined;
   }
   // Drawn small and scaled up, so the 3D scene has the same chunky pixels as the rest of the page.
-  renderer.setPixelRatio(wantsPixels() ? 1 / 3 : Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(wantsPixels() ? 1 / 3 : Math.min(devicePixelRatio, 1.5));
   renderer.setSize(w, h);
   renderer.domElement.className = 'boss-canvas';
   layer.prepend(renderer.domElement);
@@ -91,6 +92,7 @@ export async function createBossView(game) {
   for (let y = 140; y < 226; y += 18) {
     sunPaint.fillRect(0, y, 256, 6);
   }
+  sunArt.getContext('2d').imageSmoothingEnabled = false;
   const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sunArt), fog: false, depthWrite: false }));
   sun.scale.set(60, 60, 1);
   sun.position.set(0, 16, -130);
@@ -107,15 +109,22 @@ export async function createBossView(game) {
   const textures = new Map();
   const textureOf = glyph => {
     if (!textures.has(glyph)) {
-      const art = document.createElement('canvas');
-      art.width = 128;
-      art.height = 128;
-      const paint = art.getContext('2d');
-      paint.font = EMOJI_FONT;
-      paint.textAlign = 'center';
-      paint.textBaseline = 'middle';
-      paint.fillText(glyph, 64, 72);
-      const texture = new THREE.CanvasTexture(art);
+      let texture;
+      if (wantsPixels()) {
+        texture = new THREE.TextureLoader().load(spriteOf(glyph));
+        texture.magFilter = THREE.NearestFilter;
+        texture.minFilter = THREE.NearestFilter;
+      } else {
+        const art = document.createElement('canvas');
+        art.width = 128;
+        art.height = 128;
+        const paint = art.getContext('2d');
+        paint.font = EMOJI_FONT;
+        paint.textAlign = 'center';
+        paint.textBaseline = 'middle';
+        paint.fillText(glyph, 64, 72);
+        texture = new THREE.CanvasTexture(art);
+      }
       texture.colorSpace = THREE.SRGBColorSpace;
       textures.set(glyph, texture);
     }

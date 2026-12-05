@@ -1,5 +1,7 @@
 import { makeStandIn } from '../engine.js';
 import { onScreen } from '../gravity.js';
+import { pixelate } from './pixels.js';
+import { wantsPixels } from './modes.js';
 
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -33,6 +35,7 @@ export function prop(layer, text, size, x, y) {
   node.textContent = text;
   Object.assign(node.style, { fontSize: `${size}px`, left: `${x}px`, top: `${y}px` });
   layer.append(node);
+  if (wantsPixels() && layer.closest('.fairway')) pixelate(node);
   return node;
 }
 
@@ -43,4 +46,14 @@ export function element(parent, tag, name, text) {
   if (tag === 'button') node.type = 'button';
   parent.append(node);
   return node;
+}
+
+// A ✕ in the corner of a game. Resolves when it is tapped.
+export function exitButton(layer) {
+  return new Promise(resolve => {
+    const exit = element(layer, 'button', 'boss-button boss-exit', '✕');
+    exit.setAttribute('aria-label', 'Exit');
+    exit.addEventListener('pointerdown', event => event.stopPropagation());
+    exit.addEventListener('click', () => resolve(undefined));
+  });
 }

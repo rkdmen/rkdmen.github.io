@@ -1,5 +1,5 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
-import { wait, stage, prop, element } from '../stage.js';
+import { wait, stage, prop, element, exitButton } from '../stage.js';
 
 const SWIPE_MIN = 30;
 const GOAL_SIZE = 150;
@@ -62,6 +62,8 @@ export async function shootout() {
   const aimLine = element(layer, 'i', 'aim', '');
   const ball = prop(layer, '⚽', 36, spot.x, spot.y);
   const card = prop(layer, '', 16, w / 2, 26);
+  card.classList.add('hud');
+  const quit = exitButton(layer);
   const hint = prop(layer, '👆', 34, spot.x + 26, spot.y + 10);
   hint.animate([
     { transform: 'translateY(0)', opacity: 0 },
@@ -85,7 +87,8 @@ export async function shootout() {
     let shots = 0;
     while (!scored) {
       card.textContent = `⚽ ${shots}`;
-      const offset = await nextShot(layer, spot, reach, aimLine);
+      const offset = await Promise.race([nextShot(layer, spot, reach, aimLine), quit]);
+      if (offset === undefined) return undefined;
       const aim = Math.min(Math.max(offset, 12 - spot.x), w - 12 - spot.x);
       const lands = spot.x + aim - goal.x;
       shots += 1;

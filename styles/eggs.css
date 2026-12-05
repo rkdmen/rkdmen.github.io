@@ -46,7 +46,7 @@ html.melting .emoji:nth-child(even){animation-delay:.25s}
 .taegeuk::before,.taegeuk::after{content:"";position:absolute;top:25%;width:50%;height:50%;border-radius:50%}
 .taegeuk::before{left:0;background:#cd2e3a}
 .taegeuk::after{right:0;background:#0047a0}
-.piste{color:#27405c;cursor:none;background:repeating-linear-gradient(180deg,transparent 0 56px,rgba(110,150,195,.16) 56px 64px) 0 0/100% 64px,radial-gradient(ellipse at 50% 0,#fff 0,transparent 70%),linear-gradient(90deg,#b9d0e8,#f4f9ff 22%,#f4f9ff 78%,#b9d0e8);animation:piste-roll .2s linear infinite}
+.piste{color:#27405c;cursor:none;background:repeating-linear-gradient(180deg,transparent 0 56px,rgba(110,150,195,.16) 56px 64px) 0 0/100% 64px,radial-gradient(ellipse at 50% 0,#fff 0,transparent 70%),linear-gradient(90deg,#b9d0e8,#f4f9ff 22%,#f4f9ff 78%,#b9d0e8)}
 @keyframes piste-roll{to{background-position:0 64px,0 0,0 0}}
 .boss-arena{background:radial-gradient(circle at 50% 20%,#3a1030,#0b0410 70%);cursor:default;transition:background .4s}
 .boss-arena.rage{background:radial-gradient(circle at 50% 20%,#7a0f1c,#16030a 70%)}
@@ -89,8 +89,6 @@ html.all-found .headline{text-shadow:0 0 14px rgba(230,180,34,.75)}
 .carve{position:absolute;left:-9px;top:-3px;width:18px;height:6px;border-radius:3px;background:rgba(120,160,205,.55);pointer-events:none}
 .egg-prop.struck{filter:brightness(1.9) saturate(.4) drop-shadow(0 0 14px #ff4a6a)}
 .boss-health.struck{filter:brightness(1.8)}
-.pixel-filter{position:absolute;width:0;height:0}
-html.sixteen-bit .fairway,html.sixteen-bit:has(.fairway) .spark{filter:url(#sixteen-bit)}
 html.sixteen-bit .boss-canvas{image-rendering:pixelated}
 .grain{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;pointer-events:none}
 .grain.sand{background:#e9d49a;box-shadow:0 0 0 1px rgba(150,120,60,.5)}
@@ -105,3 +103,15 @@ html.sixteen-bit .boss-canvas{image-rendering:pixelated}
 .arcade-streak{margin:0;font-size:17px;text-align:center}
 .arcade-log{right:52px}
 .fairway.arcade{touch-action:pan-y}
+html.sixteen-bit .fairway .egg-prop{color:transparent;background:var(--sprite) center/contain no-repeat;image-rendering:pixelated;width:1.15em;height:1.15em;text-shadow:none;filter:none}
+html.sixteen-bit .fairway .egg-prop.hud,html.sixteen-bit .fairway .egg-prop.scorecard{color:#fff;background:none;width:auto;height:auto;font-family:ui-monospace,Menlo,monospace;font-weight:700;text-shadow:2px 2px 0 #000}
+html.sixteen-bit .fairway :is(.bunker,.pond,.boss-pick button,.ticket,.belt){border-radius:0;box-shadow:none}
+html.sixteen-bit .fairway .bunker{background:#e6d08a;outline:4px solid #b89a4e}
+html.sixteen-bit .fairway .pond{background:#3b8fd6;outline:4px solid #9ad8ff}
+html.sixteen-bit .fairway .golf-ball,html.sixteen-bit .fairway .grain,html.sixteen-bit .fairway .flurry{border-radius:0}
+html.sixteen-bit .fairway.links{background:radial-gradient(circle at var(--hole-x) var(--hole-y),#7fd069 0 70px,transparent 71px),repeating-linear-gradient(180deg,#3f9a48 0 24px,#37903f 24px 48px)}
+html.sixteen-bit .fairway.boss-arena:not(.three){background:#14081c}
+html.sixteen-bit .fairway.boss-arena.rage:not(.three){background:#2a0710}
+html.sixteen-bit .fairway.piste{background:repeating-linear-gradient(180deg,#f4f9ff 0 32px,#e3eef9 32px 64px)}
+html.sixteen-bit .fairway.boss-arena .boss-pick small{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:#fff}
+.egg-prop:is(.hud,.scorecard){white-space:nowrap}

@@ -1,5 +1,5 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
-import { wait, stage, prop, element } from '../stage.js';
+import { wait, stage, prop, element, exitButton } from '../stage.js';
 
 const HOLES = 3;
 const PAR = 3;
@@ -225,6 +225,7 @@ export async function golfGame() {
   layer.classList.add('fairway', 'links');
   const card = prop(layer, '', 16, w / 2, 26);
   card.classList.add('scorecard');
+  const quit = exitButton(layer);
   const results = [];
   let course;
   let total = 0;
@@ -233,7 +234,8 @@ export async function golfGame() {
       course = buildCourse(layer, w, h);
       const show = strokes => { card.textContent = `⛳ ${number}/${HOLES} · PAR ${PAR} · 🏌️ ${strokes} ${results.join('')}`; };
       show(0);
-      const strokes = await playHole(layer, course, w, h, show);
+      const strokes = await Promise.race([playHole(layer, course, w, h, show), quit]);
+      if (strokes === undefined) return undefined;
       total += strokes;
       results.push(resultOf(strokes));
       show(strokes);

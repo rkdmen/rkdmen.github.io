@@ -1,5 +1,5 @@
 import { reducedMotion, choose, particles } from '../../engine.js';
-import { wait, stage, prop, element } from '../stage.js';
+import { wait, stage, prop, element, exitButton } from '../stage.js';
 
 const PLATES = ['🍣', '🍤', '🍙', '🍱', '🥟', '🍥'];
 const GUESTS = ['🧑', '👩', '👴', '👧', '🧔', '👵'];
@@ -31,6 +31,8 @@ export async function sushiBelt() {
   const ticket = element(layer, 'i', 'ticket', '');
   Object.assign(ticket.style, { left: `${seat.x + 44}px`, top: `${seat.y - 44}px` });
   const progress = prop(layer, '', 16, w / 2, 96);
+  progress.classList.add('hud');
+  const quit = exitButton(layer);
   const guests = shuffled(GUESTS);
   const opened = performance.now();
   let served = 0;
@@ -44,7 +46,7 @@ export async function sushiBelt() {
     guest.animate([{ transform: 'translateY(70px)' }, { transform: 'translateY(0)' }], { duration: 300, easing: 'ease-out' });
   };
   try {
-    await new Promise(resolve => {
+    const finished = await Promise.race([new Promise(resolve => {
       const runs = shuffled(PLATES).map((glyph, i) => {
         const plate = prop(layer, glyph, 46, 0, y);
         const run = plate.animate([{ transform: `translateX(${w + 40}px)` }, { transform: 'translateX(-40px)' }],
@@ -62,7 +64,7 @@ export async function sushiBelt() {
           particles(guest, ['💕', '😋'], 5);
           runs.forEach(each => { Object.assign(each, { playbackRate: 1 + served * SPEED_UP }); });
           if (served === GUESTS.length) {
-            resolve();
+            resolve(true);
           } else {
             seatGuest();
           }
@@ -70,7 +72,8 @@ export async function sushiBelt() {
         return run;
       });
       seatGuest();
-    });
+    }), quit]);
+    if (!finished) return undefined;
     progress.textContent = '●'.repeat(GUESTS.length);
     guest.textContent = '😋';
     ticket.textContent = '💯';

@@ -1,5 +1,5 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
-import { wait, stage, prop, element } from '../stage.js';
+import { wait, stage, prop, element, exitButton } from '../stage.js';
 
 const GATE_SPEED = .3;
 const STREAK_SPEED = .035;
@@ -33,6 +33,8 @@ export async function slalom() {
     });
   }
   const score = prop(layer, '', 18, w / 2, 28);
+  score.classList.add('hud');
+  const quit = exitButton(layer);
   const newGate = () => {
     const gap = rand(105, 155);
     return { x: rand(gap, w - gap), y: -40, gap, judged: false };
@@ -50,7 +52,7 @@ export async function slalom() {
   layer.addEventListener('pointerdown', steer);
   layer.addEventListener('pointermove', steer);
   try {
-    await new Promise(resolve => {
+    const finished = await Promise.race([new Promise(resolve => {
       let last = performance.now();
       const step = now => {
         const dt = Math.min(now - last, 33);
@@ -95,13 +97,14 @@ export async function slalom() {
         });
         score.textContent = '●'.repeat(streak) + '○'.repeat(GATES_TO_WIN - streak);
         if (streak === GATES_TO_WIN) {
-          resolve();
+          resolve(true);
         } else {
           frame = requestAnimationFrame(step);
         }
       };
       frame = requestAnimationFrame(step);
-    });
+    }), quit]);
+    if (!finished) return undefined;
     particles(rider, ['✨', '🎉', '❄️'], 12);
     await wait(700);
     return gates;
