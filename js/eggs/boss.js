@@ -18,7 +18,8 @@ const SLOW_MS = 3000;
 const SLOW_PACE = .35;
 const CORK_MS = 5000;
 const COMBO_STEP = 8;
-const WINCE_EVERY = 6;
+const WINCE_EVERY = 4;
+const HURT_MS = 200;
 const MAX_MULTIPLIER = 4;
 const BEAM_LIVE_MS = 450;
 const SLAM_WARN_MS = 900;
@@ -216,7 +217,7 @@ function fightBoss(game, foe, fullHp, tempo) {
         }
         if (!near(shot, boss, BOSS_SIZE * .5 + shot.size * .25)) return true;
         game.damage(shot.damage);
-        game.fx(shot, ['💥', '✨'], 2);
+        game.fx(shot, ['💥', '✨', '💢'], 5);
         return false;
       });
       game.corks = prune(game.corks, cork => {
@@ -267,7 +268,10 @@ function fightBoss(game, foe, fullHp, tempo) {
 
       const face = boss.hp < fullHp * .12 ? '😭' : foe.faces[phase];
       boss.node.textContent = boss.wince ? foe.hurt[phase] : face;
-      place(boss, `scale(${1 + boss.hurt / 1500}) rotate(${Math.sin(boss.clock / 300) * 6}deg)`);
+      const punch = boss.hurt / HURT_MS;
+      place({ node: boss.node, x: boss.x, y: boss.y - punch * 10 }, `scale(${1 + punch * .14}) rotate(${Math.sin(boss.clock / 300) * 6 + punch * rand(-10, 10)}deg)`);
+      boss.node.classList.toggle('struck', boss.hurt > 0);
+      game.health.classList.toggle('struck', boss.hurt > 0);
       player.node.textContent = player.stun ? '😵‍💫' : fighter.glyph;
       player.node.classList.toggle('shielded', player.shield > 0);
       place(player, player.stun ? `rotate(${now % 360}deg)` : '');
@@ -385,7 +389,8 @@ export async function bossFight(devil, ammo) {
   };
   game.damage = amount => {
     boss.hp -= amount;
-    boss.hurt = 220;
+    boss.hurt = HURT_MS;
+    game.shake = Math.max(game.shake, 90);
     game.combo += 1;
     if (game.combo % WINCE_EVERY === 0) boss.wince = 350;
     player.charge += 1;

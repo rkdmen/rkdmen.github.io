@@ -85,3 +85,10 @@ html.two-bit::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:
 .boss-canvas{position:absolute;inset:0;width:100%;height:100%}
 .boss-arena.three :is(.egg-prop:not(.hud),.boss-beam,.boss-shadow){opacity:0}
 .fairway{user-select:none;-webkit-user-select:none}
+.pitch{background:linear-gradient(#fff,#fff) calc(50% - 130px) 22%/3px 190px no-repeat,linear-gradient(#fff,#fff) calc(50% + 130px) 22%/3px 190px no-repeat,linear-gradient(#fff,#fff) 50% calc(22% + 190px)/263px 3px no-repeat,radial-gradient(circle at 50% 78%,#fff 0 5px,transparent 6px),repeating-linear-gradient(180deg,#3f9a48 0 60px,#37903f 60px 120px)}
+.ticket{position:absolute;padding:6px 10px;border-radius:14px 14px 14px 2px;background:#fff;font-size:30px;font-style:normal;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.flurry{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(110,150,200,.55),0 0 5px rgba(150,190,230,.9);pointer-events:none;animation:flurry-fall linear infinite}
+@keyframes flurry-fall{to{transform:translate(-120px,110vh)}}
+.carve{position:absolute;left:-9px;top:-3px;width:18px;height:6px;border-radius:3px;background:rgba(120,160,205,.55);pointer-events:none}
+.egg-prop.struck{filter:brightness(1.9) saturate(.4) drop-shadow(0 0 14px #ff4a6a)}
+.boss-health.struck{filter:brightness(1.8)}
