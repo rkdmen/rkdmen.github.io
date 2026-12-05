@@ -1,12 +1,10 @@
-import { reducedMotion, particles } from '../../engine.js';
+import { reducedMotion, rand, particles } from '../../engine.js';
 import { wait, stage, prop, element } from '../stage.js';
 
 const SWIPE_MIN = 30;
 const GOAL_SIZE = 150;
 const GOAL_HALF = GOAL_SIZE * .42;
 const KEEPER_REACH = 30;
-const KEEPER_RANGE = GOAL_SIZE * .36;
-const KEEPER_PACE_MS = 520;
 const FLIGHT_MS = 450;
 
 // Resolves with how far left or right of centre the next shot crosses the goal line.
@@ -45,6 +43,7 @@ function nextShot(layer, spot, reach, aimLine) {
 }
 
 // The keeper paces the goal line; swipe up or tap the goal to shoot where he is not.
+// His speed and reach, and the spot you shoot from, change every game.
 // Resolves with the number of shots it took to score.
 export async function shootout() {
   if (reducedMotion.matches || document.hidden) return undefined;
@@ -53,7 +52,10 @@ export async function shootout() {
   const layer = stage();
   layer.classList.add('fairway', 'pitch');
   const goal = { x: w / 2, y: h * .22 };
-  const spot = { x: w / 2, y: h * .78 };
+  const spot = { x: w * rand(.25, .75), y: h * rand(.7, .8) };
+  const pace = rand(360, 640);
+  const range = GOAL_SIZE * rand(.28, .4);
+  const lead = rand(0, Math.PI * 2);
   const reach = goal.y - spot.y;
   const net = prop(layer, '🥅', GOAL_SIZE, goal.x, goal.y);
   const keeper = prop(layer, '🧤', 44, goal.x, goal.y + GOAL_SIZE * .28);
@@ -72,7 +74,7 @@ export async function shootout() {
   let diving = false;
   const patrol = now => {
     if (!diving) {
-      keeperX = Math.sin(now / KEEPER_PACE_MS) * KEEPER_RANGE;
+      keeperX = Math.sin(now / pace + lead) * range;
       keeper.style.transform = `translateX(${keeperX}px)`;
     }
     frame = requestAnimationFrame(patrol);
@@ -85,6 +87,7 @@ export async function shootout() {
       card.textContent = `⚽ ${shots}`;
       const offset = await nextShot(layer, spot, reach, aimLine);
       const aim = Math.min(Math.max(offset, 12 - spot.x), w - 12 - spot.x);
+      const lands = spot.x + aim - goal.x;
       shots += 1;
       card.textContent = `⚽ ${shots}`;
       hint.remove();
@@ -93,8 +96,8 @@ export async function shootout() {
         { transform: `translate(${aim}px, ${reach}px) scale(.6) rotate(540deg)` }
       ], { duration: FLIGHT_MS, easing: 'ease-out', fill: 'forwards' });
       await flight.finished;
-      const saved = Math.abs(aim - keeperX) < KEEPER_REACH;
-      scored = Math.abs(aim) < GOAL_HALF && !saved;
+      const saved = Math.abs(lands - keeperX) < KEEPER_REACH;
+      scored = Math.abs(lands) < GOAL_HALF && !saved;
       if (scored) {
         particles(net, ['🎉', '✨', '⚽'], 14);
         await net.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }],

@@ -1,9 +1,14 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
 import { wait, stage, prop, element } from '../stage.js';
 
+const HOLES = 3;
+const PAR = 3;
+// Double par: the ball is picked up and the hole is over.
+const MAX_STROKES = PAR * 2;
 const SHOT_POWER = .006;
 const MAX_SPEED = 1.6;
 const HOLE_RADIUS = 22;
+const GREEN_RADIUS = 78;
 const SINK_SPEED = 1.1;
 const BALL_RADIUS = 7;
 const GRASS_ROLL = .985;
@@ -11,150 +16,244 @@ const SAND_ROLL = .88;
 const TREE_RADIUS = 20;
 const TREE_BOUNCE = .75;
 const SPLASH_MS = 800;
-// Centre and half-size of each shape, as fractions of the screen.
-const BUNKERS = [[.3, .26, 75, 45], [.45, .6, 60, 36]];
-const POND = [.78, .74, 75, 48];
-const TREES = [[.06, .06, '🌳'], [.94, .08, '🌲'], [.06, .93, '🌲'], [.46, .36, '🌳'], [.22, .5, '🌲'], [.8, .52, '🌳']];
+const SAND_SPRAY_MS = 70;
+const TEE_CLEARANCE = 70;
+const PLACE_TRIES = 40;
+// Strokes on a par 3, from a hole in one to par; anything over is an onion.
+const RESULTS = ['🎯', '🐦', '👌'];
+const ONION = '🧅';
 
 const inside = (point, shape) => ((point.x - shape.x) / shape.rx) ** 2 + ((point.y - shape.y) / shape.ry) ** 2 < 1;
+const resultOf = strokes => RESULTS[strokes - 1] ?? ONION;
 
-// Drag back from anywhere and release to putt. Sand slows the ball, trees bounce it, water costs a stroke.
-// Resolves with the stroke count once the ball drops.
-export async function golfGame() {
-  if (reducedMotion.matches || document.hidden) return undefined;
-  const root = document.documentElement;
-  const w = innerWidth;
-  const h = innerHeight;
-  const layer = stage();
-  layer.classList.add('fairway', 'links');
-  const hole = { x: rand(w * .6, w * .85), y: rand(h * .14, h * .3) };
-  layer.style.setProperty('--hole-x', `${hole.x}px`);
-  layer.style.setProperty('--hole-y', `${hole.y}px`);
-  const patch = (name, [x, y, rx, ry]) => {
-    const shape = { x: w * x, y: h * y, rx, ry };
-    Object.assign(element(layer, 'i', name, '').style, {
-      left: `${shape.x - rx}px`, top: `${shape.y - ry}px`, width: `${rx * 2}px`, height: `${ry * 2}px`
+// A round's total against par: E, +2, -1.
+export function toPar(total) {
+  const over = total - HOLES * PAR;
+  if (over === 0) return 'E';
+  return over > 0 ? `+${over}` : `${over}`;
+}
+
+// Dots that fly out from a point and fade: sand grains or water drops.
+function spray(layer, { x, y }, kind, count, reach) {
+  for (let i = 0; i < count; i++) {
+    const dot = element(layer, 'i', `grain ${kind}`, '');
+    const angle = rand(0, Math.PI * 2);
+    const far = rand(reach * .4, reach);
+    dot.animate([
+      { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1 },
+      { transform: `translate(${x + Math.cos(angle) * far}px, ${y + Math.sin(angle) * far - reach * .5}px) scale(.4)`, opacity: 0 }
+    ], { duration: rand(350, 600), easing: 'ease-out', fill: 'forwards' }).finished.then(() => dot.remove());
+  }
+}
+
+// A fresh layout: tee at the bottom, green at the top, and sand, water and trees dropped where they fit between them.
+function buildCourse(layer, w, h) {
+  const ground = element(layer, 'div', 'course', '');
+  const tee = { x: rand(w * .18, w * .82), y: rand(h * .82, h * .9) };
+  const hole = { x: rand(w * .18, w * .82), y: rand(h * .13, h * .28) };
+  const taken = [
+    { x: tee.x, y: tee.y, rx: TEE_CLEARANCE, ry: TEE_CLEARANCE },
+    { x: hole.x, y: hole.y, rx: GREEN_RADIUS, ry: GREEN_RADIUS }
+  ];
+  // Tries random spots until one clears everything already placed.
+  const fit = (rx, ry) => {
+    for (let i = 0; i < PLACE_TRIES; i++) {
+      const spot = { x: rand(rx, w - rx), y: rand(h * .1 + ry, h * .92 - ry), rx, ry };
+      const clear = taken.every(other => Math.abs(spot.x - other.x) > rx + other.rx || Math.abs(spot.y - other.y) > ry + other.ry);
+      if (clear) {
+        taken.push(spot);
+        return spot;
+      }
+    }
+    return undefined;
+  };
+  const patch = (name, count, size) => Array.from({ length: count }, () => fit(...size())).filter(Boolean).map(shape => {
+    Object.assign(element(ground, 'i', name, '').style, {
+      left: `${shape.x - shape.rx}px`, top: `${shape.y - shape.ry}px`, width: `${shape.rx * 2}px`, height: `${shape.ry * 2}px`
     });
     return shape;
-  };
-  const bunkers = BUNKERS.map(spot => patch('bunker', spot));
-  const pond = patch('pond', POND);
-  const trees = TREES.map(([x, y, glyph]) => ({ node: prop(layer, glyph, 46, w * x, h * y), x: w * x, y: h * y }));
-  const flag = prop(layer, '⛳', 40, hole.x, hole.y);
-  const card = prop(layer, '🏌️ 0', 16, w / 2, 26);
-  const aim = element(layer, 'i', 'aim', '');
-  const ballNode = element(layer, 'i', 'golf-ball', '');
-  const ball = { x: w * .22, y: h * .82, vx: 0, vy: 0 };
-  let tee = { x: ball.x, y: ball.y };
+  });
+  const bunkers = patch('bunker', 2, () => [rand(48, 78), rand(30, 46)]);
+  const ponds = patch('pond', Math.random() < .5 ? 1 : 2, () => [rand(52, 80), rand(34, 50)]);
+  const trees = Array.from({ length: Math.round(rand(3, 5)) }, () => fit(TREE_RADIUS + 6, TREE_RADIUS + 6)).filter(Boolean)
+    .map(({ x, y }) => ({ node: prop(ground, Math.random() < .5 ? '🌳' : '🌲', 46, x, y), x, y }));
+  layer.style.setProperty('--hole-x', `${hole.x}px`);
+  layer.style.setProperty('--hole-y', `${hole.y}px`);
+  const flag = prop(ground, '⛳', 40, hole.x, hole.y);
+  return { ground, tee, hole, flag, bunkers, ponds, trees };
+}
+
+// One hole from the tee to the cup. Resolves with the strokes it took, water penalties included.
+function playHole(layer, course, w, h, onStroke) {
+  const { tee: firstTee, hole, bunkers, ponds, trees, ground } = course;
+  const aim = element(ground, 'i', 'aim', '');
+  const ballNode = element(ground, 'i', 'golf-ball', '');
+  const ball = { x: firstTee.x, y: firstTee.y, vx: 0, vy: 0 };
+  const input = new AbortController();
+  let tee = { ...firstTee };
   let drag = null;
-  let frame = 0;
   let strokes = 0;
   let dryAt = 0;
+  let sandIn = 0;
+  let wasInSand = false;
   const moving = () => Math.hypot(ball.vx, ball.vy) > .04;
   const draw = () => { ballNode.style.transform = `translate(${ball.x}px, ${ball.y}px)`; };
   const pull = event => ({ x: drag.x - event.clientX, y: drag.y - event.clientY });
-  const count = () => { card.textContent = `🏌️ ${strokes}`; };
-  const onDown = event => {
-    if (!moving() && !dryAt) drag = { x: event.clientX, y: event.clientY };
+  const stroke = () => {
+    strokes = Math.min(MAX_STROKES, strokes + 1);
+    onStroke(strokes);
   };
-  const onMove = event => {
+  const listen = (type, handler) => layer.addEventListener(type, handler, { signal: input.signal });
+  listen('pointerdown', event => {
+    if (!moving() && !dryAt && strokes < MAX_STROKES) drag = { x: event.clientX, y: event.clientY };
+  });
+  listen('pointermove', event => {
     if (!drag) return;
     const { x, y } = pull(event);
     aim.style.width = `${Math.min(Math.hypot(x, y), MAX_SPEED / SHOT_POWER)}px`;
     aim.style.transform = `translate(${ball.x}px, ${ball.y}px) rotate(${Math.atan2(y, x)}rad)`;
-  };
-  const onUp = event => {
+  });
+  const release = event => {
     if (!drag) return;
     const { x, y } = pull(event);
     const speed = Math.min(Math.hypot(x, y) * SHOT_POWER, MAX_SPEED);
     drag = null;
     aim.style.width = '0';
     if (speed < .05) return;
-    strokes += 1;
-    count();
+    stroke();
     tee = { x: ball.x, y: ball.y };
+    if (wasInSand) spray(ground, ball, 'sand', 12, 46);
     const angle = Math.atan2(y, x);
     ball.vx = Math.cos(angle) * speed;
     ball.vy = Math.sin(angle) * speed;
   };
-  layer.addEventListener('pointerdown', onDown);
-  layer.addEventListener('pointermove', onMove);
-  layer.addEventListener('pointerup', onUp);
-  layer.addEventListener('pointercancel', onUp);
+  listen('pointerup', release);
+  listen('pointercancel', release);
   draw();
+
+  return new Promise(resolve => {
+    let last = performance.now();
+    const step = now => {
+      const dt = Math.min(now - last, 33);
+      last = now;
+      if (dryAt && now > dryAt) {
+        dryAt = 0;
+        Object.assign(ball, tee, { vx: 0, vy: 0 });
+        ballNode.style.opacity = '';
+      }
+      if (!dryAt) {
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        const inSand = bunkers.some(bunker => inside(ball, bunker));
+        const roll = (inSand ? SAND_ROLL : GRASS_ROLL) ** (dt / 16);
+        ball.vx *= roll;
+        ball.vy *= roll;
+        sandIn -= dt;
+        if (inSand && !wasInSand) spray(ground, ball, 'sand', 14, 40);
+        if (inSand && moving() && sandIn <= 0) {
+          sandIn = SAND_SPRAY_MS;
+          spray(ground, ball, 'sand', 3, 22);
+        }
+        wasInSand = inSand;
+        if (ball.x < BALL_RADIUS || ball.x > w - BALL_RADIUS) {
+          ball.vx = -ball.vx;
+          ball.x = Math.min(Math.max(ball.x, BALL_RADIUS), w - BALL_RADIUS);
+        }
+        if (ball.y < BALL_RADIUS || ball.y > h - BALL_RADIUS) {
+          ball.vy = -ball.vy;
+          ball.y = Math.min(Math.max(ball.y, BALL_RADIUS), h - BALL_RADIUS);
+        }
+        trees.forEach(tree => {
+          const gap = Math.hypot(ball.x - tree.x, ball.y - tree.y);
+          if (gap >= TREE_RADIUS + BALL_RADIUS || gap === 0) return;
+          const nx = (ball.x - tree.x) / gap;
+          const ny = (ball.y - tree.y) / gap;
+          const into = ball.vx * nx + ball.vy * ny;
+          ball.x = tree.x + nx * (TREE_RADIUS + BALL_RADIUS);
+          ball.y = tree.y + ny * (TREE_RADIUS + BALL_RADIUS);
+          if (into >= 0) return;
+          ball.vx = (ball.vx - 2 * into * nx) * TREE_BOUNCE;
+          ball.vy = (ball.vy - 2 * into * ny) * TREE_BOUNCE;
+          particles(tree.node, ['🍃'], 4);
+          tree.node.animate([{ rotate: '0deg' }, { rotate: '-10deg' }, { rotate: '8deg' }, { rotate: '0deg' }], { duration: 350 });
+        });
+        if (ponds.some(pond => inside(ball, pond))) {
+          dryAt = now + SPLASH_MS;
+          stroke();
+          spray(ground, ball, 'water', 18, 60);
+          particles(ballNode, ['💦'], 4);
+          const ripple = element(ground, 'i', 'ripple', '');
+          ripple.animate([
+            { transform: `translate(${ball.x}px, ${ball.y}px) scale(.2)`, opacity: 1 },
+            { transform: `translate(${ball.x}px, ${ball.y}px) scale(2.4)`, opacity: 0 }
+          ], { duration: 700, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ripple.remove());
+          ballNode.style.opacity = '0';
+          Object.assign(ball, { vx: 0, vy: 0 });
+        }
+        if (!moving()) {
+          ball.vx = 0;
+          ball.vy = 0;
+        }
+      }
+      draw();
+      const holed = !dryAt && Math.hypot(ball.x - hole.x, ball.y - hole.y) < HOLE_RADIUS && Math.hypot(ball.vx, ball.vy) < SINK_SPEED;
+      const pickedUp = strokes >= MAX_STROKES && !moving() && !dryAt;
+      if (!holed && !pickedUp) {
+        Object.assign(course, { frame: requestAnimationFrame(step) });
+        return;
+      }
+      input.abort();
+      const rest = holed ? hole : ball;
+      ballNode.animate([
+        { transform: `translate(${ball.x}px, ${ball.y}px) scale(1)` },
+        { transform: `translate(${rest.x}px, ${rest.y}px) scale(0)` }
+      ], { duration: 300, fill: 'forwards' });
+      resolve(strokes);
+    };
+    Object.assign(course, { frame: requestAnimationFrame(step) });
+  });
+}
+
+// A par 3 round: three holes on freshly laid-out courses. Drag back from anywhere and release to putt: sand slows the ball,
+// trees bounce it, water costs a stroke. Each hole ends with its result, and more than par is an onion.
+// Resolves with the total strokes.
+export async function golfGame() {
+  if (reducedMotion.matches || document.hidden) return undefined;
+  const w = innerWidth;
+  const h = innerHeight;
+  const layer = stage();
+  layer.classList.add('fairway', 'links');
+  const card = prop(layer, '', 16, w / 2, 26);
+  card.classList.add('scorecard');
+  const results = [];
+  let course;
+  let total = 0;
   try {
-    await new Promise(resolve => {
-      let last = performance.now();
-      const step = now => {
-        const dt = Math.min(now - last, 33);
-        last = now;
-        if (dryAt && now > dryAt) {
-          dryAt = 0;
-          Object.assign(ball, tee, { vx: 0, vy: 0 });
-          ballNode.style.opacity = '';
-        }
-        if (!dryAt) {
-          ball.x += ball.vx * dt;
-          ball.y += ball.vy * dt;
-          const roll = (bunkers.some(bunker => inside(ball, bunker)) ? SAND_ROLL : GRASS_ROLL) ** (dt / 16);
-          ball.vx *= roll;
-          ball.vy *= roll;
-          if (ball.x < BALL_RADIUS || ball.x > w - BALL_RADIUS) {
-            ball.vx = -ball.vx;
-            ball.x = Math.min(Math.max(ball.x, BALL_RADIUS), w - BALL_RADIUS);
-          }
-          if (ball.y < BALL_RADIUS || ball.y > h - BALL_RADIUS) {
-            ball.vy = -ball.vy;
-            ball.y = Math.min(Math.max(ball.y, BALL_RADIUS), h - BALL_RADIUS);
-          }
-          trees.forEach(tree => {
-            const gap = Math.hypot(ball.x - tree.x, ball.y - tree.y);
-            if (gap >= TREE_RADIUS + BALL_RADIUS || gap === 0) return;
-            const nx = (ball.x - tree.x) / gap;
-            const ny = (ball.y - tree.y) / gap;
-            const into = ball.vx * nx + ball.vy * ny;
-            ball.x = tree.x + nx * (TREE_RADIUS + BALL_RADIUS);
-            ball.y = tree.y + ny * (TREE_RADIUS + BALL_RADIUS);
-            if (into >= 0) return;
-            ball.vx = (ball.vx - 2 * into * nx) * TREE_BOUNCE;
-            ball.vy = (ball.vy - 2 * into * ny) * TREE_BOUNCE;
-            tree.node.animate([{ rotate: '0deg' }, { rotate: '-10deg' }, { rotate: '8deg' }, { rotate: '0deg' }], { duration: 350 });
-          });
-          if (inside(ball, pond)) {
-            dryAt = now + SPLASH_MS;
-            strokes += 1;
-            count();
-            particles(ballNode, ['💦', '💧'], 8);
-            ballNode.style.opacity = '0';
-          }
-          if (!moving()) {
-            ball.vx = 0;
-            ball.vy = 0;
-          }
-        }
-        draw();
-        const inHole = !dryAt && Math.hypot(ball.x - hole.x, ball.y - hole.y) < HOLE_RADIUS && Math.hypot(ball.vx, ball.vy) < SINK_SPEED;
-        if (inHole) {
-          resolve();
-        } else {
-          frame = requestAnimationFrame(step);
-        }
-      };
-      frame = requestAnimationFrame(step);
-    });
-    root.classList.add('on-green');
-    particles(flag, ['✨', '🎉', '⛳'], 12);
-    await ballNode.animate([
-      { transform: `translate(${ball.x}px, ${ball.y}px) scale(1)` },
-      { transform: `translate(${hole.x}px, ${hole.y}px) scale(0)` }
-    ], { duration: 300, fill: 'forwards' }).finished;
-    await flag.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6) rotate(-12deg)' }, { transform: 'scale(1)' }],
-      { duration: 500, iterations: 2 }).finished;
-    await wait(400);
-    return strokes;
+    for (let number = 1; number <= HOLES; number++) {
+      course = buildCourse(layer, w, h);
+      const show = strokes => { card.textContent = `⛳ ${number}/${HOLES} · PAR ${PAR} · 🏌️ ${strokes} ${results.join('')}`; };
+      show(0);
+      const strokes = await playHole(layer, course, w, h, show);
+      total += strokes;
+      results.push(resultOf(strokes));
+      show(strokes);
+      particles(course.flag, ['✨', '🎉'], 10);
+      const badge = prop(layer, resultOf(strokes), 110, w / 2, h * .45);
+      await badge.animate([
+        { transform: 'scale(0) rotate(-30deg)', opacity: 0 },
+        { transform: 'scale(1.25) rotate(8deg)', opacity: 1, offset: .25 },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .4 },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .85 },
+        { transform: 'scale(1.6)', opacity: 0 }
+      ], { duration: 1500, fill: 'forwards' }).finished;
+      badge.remove();
+      course.ground.remove();
+    }
+    card.textContent = `🏌️ ${total} (${toPar(total)}) ${results.join('')}`;
+    await wait(900);
+    return total;
   } finally {
-    cancelAnimationFrame(frame);
-    root.classList.remove('on-green');
+    cancelAnimationFrame(course?.frame);
     layer.remove();
   }
 }

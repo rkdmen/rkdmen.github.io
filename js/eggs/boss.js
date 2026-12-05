@@ -1,6 +1,7 @@
 import { reducedMotion, rand, choose, particles } from '../engine.js';
 import { createBossView } from './boss3d.js';
 import { wants3d } from './modes.js';
+import { record } from './scores.js';
 import { wait, stage, prop, element } from './stage.js';
 import { FIGHTER, BOSSES } from './bossRoster.js';
 import { sfx, wakeSound, isMuted, toggleMute } from './sound.js';
@@ -487,6 +488,7 @@ export async function bossFight(devil, ammo) {
     }
 
     localStorage.setItem(BEST_KEY, String(Math.max(best, game.score)));
+    record('boss', game.score);
     if (cleared) {
       devil.textContent = '😇';
       boss.node.textContent = '😇';

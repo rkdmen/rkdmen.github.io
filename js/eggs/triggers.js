@@ -4,13 +4,13 @@ import { play, reducedMotion, choose } from '../engine.js';
 import { blackHole, slotMachine, liftoff, hacked, reshuffle, newton, taegeuk, snowGlobe } from './page.js';
 import { avalanche, nightMode, skyline, roadTrip, flyover, stockTicker, shoeDrop } from './shows.js';
 import { corkPop, bullRun, heartShower, grill, antHeist } from './acts.js';
-import { golfGame } from './games/golf.js';
+import { golfGame, toPar } from './games/golf.js';
 import { shootout } from './games/shootout.js';
 import { sushiBelt } from './games/sushi.js';
 import { slalom } from './games/slalom.js';
 import { bossFight } from './boss.js';
 import { openArcade } from './arcade.js';
-import { bestOf, keepLowest } from './scores.js';
+import { bestOf, keepLowest, record, countVisit } from './scores.js';
 import { createTracker } from './tracker.js';
 import { applySixteenBit } from './modes.js';
 
@@ -70,16 +70,24 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     const outcome = await bossFight(by('devil'), emojis.map(el => el.textContent).filter(isSingleGlyph));
     if (outcome === 'won') await surprise(title, emojis);
   };
+  // Plays a game where the lowest result wins, then files the result under its history and best.
+  const scored = (id, game) => async () => {
+    const result = await game();
+    keepLowest(id, result);
+    record(id, result);
+  };
+  const plain = value => `${value}`;
   const games = [
-    { glyph: '⛳', best: () => bestOf('golf'), play: async () => keepLowest('golf', await golfGame()) },
-    { glyph: '⚽', best: () => bestOf('shootout'), play: async () => keepLowest('shootout', await shootout()) },
-    { glyph: '🏂', best: () => bestOf('slalom'), play: async () => keepLowest('slalom', await slalom()) },
-    { glyph: '🍣', best: () => bestOf('sushi'), play: async () => keepLowest('sushi', await sushiBelt()) },
-    { glyph: '😈', best: () => Number(localStorage.getItem('boss-best')) || 0, play: bossRun }
+    { id: 'golf3', glyph: '⛳', best: () => bestOf('golf3'), format: total => `${total} (${toPar(Math.round(total))})`, play: scored('golf3', golfGame) },
+    { id: 'shootout', glyph: '⚽', best: () => bestOf('shootout'), format: plain, play: scored('shootout', shootout) },
+    { id: 'slalom', glyph: '🏂', best: () => bestOf('slalom'), format: plain, play: scored('slalom', slalom) },
+    { id: 'sushi', glyph: '🍣', best: () => bestOf('sushi'), format: seconds => `${seconds}s`, play: scored('sushi', sushiBelt) },
+    { id: 'boss', glyph: '😈', best: () => Number(localStorage.getItem('boss-best')) || 0, format: plain, play: bossRun }
   ];
   const [golf, penalties, gates, sushi] = games;
+  const visits = countVisit();
   const arcade = () => takeover(async () => {
-    const game = await openArcade(games);
+    const game = await openArcade(games, visits);
     if (game) await game.play();
   });
 

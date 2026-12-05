@@ -1,8 +1,8 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
 import { wait, stage, prop, element } from '../stage.js';
 
-const GATE_GAP = 130;
-const GATE_SPEED = .32;
+const GATE_SPEED = .3;
+const STREAK_SPEED = .035;
 const GATES_TO_WIN = 5;
 const FLURRIES = 40;
 const CARVE_EVERY_MS = 45;
@@ -10,6 +10,7 @@ const CARVE_LIFE_MS = 900;
 const MAX_LEAN = 28;
 
 // Steer the boarder between the flags through the snowfall; the run ends after five gates in a row.
+// Gates vary in width, and the slope speeds up as the streak builds.
 // Resolves with the number of gates it took.
 export async function slalom() {
   if (reducedMotion.matches || document.hidden) return undefined;
@@ -32,7 +33,10 @@ export async function slalom() {
     });
   }
   const score = prop(layer, '', 18, w / 2, 28);
-  const newGate = () => ({ x: rand(GATE_GAP, w - GATE_GAP), y: -40, judged: false });
+  const newGate = () => {
+    const gap = rand(105, 155);
+    return { x: rand(gap, w - gap), y: -40, gap, judged: false };
+  };
   let x = w / 2;
   let riderX = w / 2;
   let lean = 0;
@@ -50,7 +54,7 @@ export async function slalom() {
       let last = performance.now();
       const step = now => {
         const dt = Math.min(now - last, 33);
-        const fall = GATE_SPEED * dt;
+        const fall = (GATE_SPEED + streak * STREAK_SPEED) * dt;
         last = now;
         const glide = (x - riderX) * Math.min(1, dt / 60);
         riderX += glide;
@@ -77,7 +81,7 @@ export async function slalom() {
           return true;
         });
         if (!gate.judged && gate.y >= riderY) {
-          const through = Math.abs(riderX - gate.x) < GATE_GAP / 2;
+          const through = Math.abs(riderX - gate.x) < gate.gap / 2;
           gate.judged = true;
           gates += 1;
           streak = through ? streak + 1 : 0;
@@ -87,7 +91,7 @@ export async function slalom() {
         if (gate.y > h + 40) gate = newGate();
         rider.style.transform = `translate(${riderX}px, ${riderY}px) rotate(${lean}deg)`;
         flags.forEach((flag, i) => {
-          flag.style.transform = `translate(${gate.x + (i - .5) * GATE_GAP}px, ${gate.y}px)`;
+          flag.style.transform = `translate(${gate.x + (i - .5) * gate.gap}px, ${gate.y}px)`;
         });
         score.textContent = '●'.repeat(streak) + '○'.repeat(GATES_TO_WIN - streak);
         if (streak === GATES_TO_WIN) {
