@@ -151,7 +151,7 @@ function bite(el) {
   return play(el, { rotate: [0, -7, 5, 0], scale: [1, .94, 1] }, { duration: .35 });
 }
 
-export const STAY_PUT = ['shuffle', 'apple', 'liberty', 'crawl', 'sushi'];
+export const STAY_PUT = ['shuffle', 'apple', 'liberty', 'crawl', 'sushi', 'hi'];
 
 // Two random emojis trade places over arcs, pause, and come back along the other side.
 function swapPair(emojis) {
@@ -305,6 +305,10 @@ export const behaviors = {
   ski: (el, ctx) => passThrough(el, { dx: 92, dy: 22, hop: 18, duration: ctx.clicked ? 2.4 : 2.0, onMove: snowTrail() }),
   shuffle: (el, ctx) => Promise.all([swapPair(ctx.emojis), play(el, { rotate: [0,180,360] }, { duration: .62 })]),
   wave: waveHand,
+  hi: (el, ctx) => {
+    if (ctx.clicked) particles(el, ['🖐️', '✨', '💥'], 8);
+    return waveHand(el);
+  },
   heart: el => play(el, { scale: [1,1.28,.96,1.34,.96,1.12,1], y: [0,-7,0,-10,0,-3,0] }, { duration: .82 }),
   fly: (el, ctx) => travel(el, loop(ctx.clicked ? 34 : 24), { duration: ctx.clicked ? 1.7 : 1.4, onMove: cloudTrail() }),
   earth: (el, ctx) => (ctx.clicked ? Promise.all([launchRocket(el), earthBob(el)]) : earthBob(el))

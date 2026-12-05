@@ -2,7 +2,8 @@ import { animate } from 'https://cdn.jsdelivr.net/npm/motion@14.11.1/+esm';
 import { reducedMotion, makeStandIn } from './engine.js';
 
 const MATTER_URL = 'https://cdn.jsdelivr.net/npm/matter-js@0.20.0/+esm';
-const PLAY_MS = 7000;
+const PLAY_MS = 10000;
+const GRAVITY = 1.1;
 const WALL = 200;
 let matter;
 
@@ -16,15 +17,25 @@ export const onScreen = el => el.isConnected
   && getComputedStyle(el).visibility !== 'hidden'
   && el.getBoundingClientRect().width > 0;
 
-// Everything in the rows topples into a pile that can be dragged and flicked, then flies home.
+// iOS only reports tilt after a prompt, which has to be asked for from a tap.
+const askForTilt = () => window.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
+
+// Everything in the rows topples into a pile that can be dragged, flicked and tilted, then flies home.
 export async function checkmate(items) {
   if (reducedMotion.matches || document.hidden) return;
+  askForTilt();
   const { Engine, Bodies, Body, Composite, Mouse, MouseConstraint } = await loadMatter();
   const width = innerWidth;
   const height = innerHeight;
-  const engine = Engine.create({ gravity: { y: 1.1 } });
+  const engine = Engine.create({ gravity: { y: GRAVITY } });
+  const tilt = event => {
+    if (event.beta === null || event.gamma === null) return;
+    engine.gravity.x = Math.sin(event.gamma * Math.PI / 180) * GRAVITY;
+    engine.gravity.y = Math.sin(event.beta * Math.PI / 180) * GRAVITY;
+  };
   const walls = [
     Bodies.rectangle(width / 2, height + WALL / 2, width + WALL * 2, WALL, { isStatic: true }),
+    Bodies.rectangle(width / 2, -WALL / 2, width + WALL * 2, WALL, { isStatic: true }),
     Bodies.rectangle(-WALL / 2, height / 2, WALL, height * 3, { isStatic: true }),
     Bodies.rectangle(width + WALL / 2, height / 2, WALL, height * 3, { isStatic: true })
   ];
@@ -65,6 +76,7 @@ export async function checkmate(items) {
   };
 
   try {
+    addEventListener('deviceorientation', tilt);
     frame = requestAnimationFrame(tick);
     await new Promise(resolve => setTimeout(resolve, PLAY_MS));
     cancelAnimationFrame(frame);
@@ -80,6 +92,7 @@ export async function checkmate(items) {
       }, { duration: .9, delay: i * .02, ease: 'easeInOut' }).finished;
     }));
   } finally {
+    removeEventListener('deviceorientation', tilt);
     cancelAnimationFrame(frame);
     overlay.remove();
     Engine.clear(engine);

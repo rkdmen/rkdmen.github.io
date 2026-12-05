@@ -1,0 +1,46 @@
+import { makeStandIn } from '../engine.js';
+import { onScreen } from '../gravity.js';
+
+export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export function standIns(items) {
+  return items.filter(onScreen).map(el => {
+    const { ghost, rect } = makeStandIn(el);
+    el.style.visibility = 'hidden';
+    return { el, ghost, rect };
+  });
+}
+
+export function restore(actors) {
+  actors.forEach(({ el, ghost }) => {
+    ghost.remove();
+    el.style.visibility = '';
+  });
+}
+
+export function stage() {
+  const layer = document.createElement('div');
+  layer.className = 'party-stage';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.append(layer);
+  return layer;
+}
+
+// A glyph centred on a point of the stage.
+export function prop(layer, text, size, x, y) {
+  const node = document.createElement('span');
+  node.className = 'egg-prop';
+  node.textContent = text;
+  Object.assign(node.style, { fontSize: `${size}px`, left: `${x}px`, top: `${y}px` });
+  layer.append(node);
+  return node;
+}
+
+export function element(parent, tag, name, text) {
+  const node = document.createElement(tag);
+  node.className = name;
+  node.textContent = text;
+  if (tag === 'button') node.type = 'button';
+  parent.append(node);
+  return node;
+}
