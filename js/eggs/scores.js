@@ -1,9 +1,7 @@
 const RECENT = 10;
-const DAY_MS = 86400000;
 
 const read = key => Number(localStorage.getItem(key)) || 0;
 const isPlay = play => Number.isFinite(play?.at) && Number.isFinite(play?.result);
-const dayOf = time => new Date(time).toLocaleDateString('en-CA');
 
 function readJson(key) {
   try {
@@ -42,16 +40,3 @@ export function record(game, result) {
   }));
 }
 
-// Counts days visited in a row. Returns the current streak and the longest one.
-export function countVisit() {
-  const saved = readJson('visits');
-  const today = dayOf(Date.now());
-  const last = typeof saved?.last === 'string' ? saved.last : '';
-  const streak = Number.isFinite(saved?.streak) ? saved.streak : 0;
-  const longest = Number.isFinite(saved?.longest) ? saved.longest : 0;
-  if (last === today) return { streak, longest };
-  const next = last === dayOf(Date.now() - DAY_MS) ? streak + 1 : 1;
-  const visits = { last: today, streak: next, longest: Math.max(longest, next) };
-  localStorage.setItem('visits', JSON.stringify(visits));
-  return visits;
-}

@@ -1,5 +1,7 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
-import { wait, stage, prop, element, exitButton } from '../stage.js';
+import { wait, stage, prop, element } from '../stage.js';
+import { gameControls } from '../controls.js';
+import { bestOf } from '../scores.js';
 
 const GATE_SPEED = .3;
 const STREAK_SPEED = .035;
@@ -34,7 +36,7 @@ export async function slalom() {
   }
   const score = prop(layer, '', 18, w / 2, 28);
   score.classList.add('hud');
-  const quit = exitButton(layer);
+  const { quit } = gameControls(layer, { id: 'slalom', best: () => bestOf('slalom'), format: value => `${value}` }, () => {});
   const newGate = () => {
     const gap = rand(105, 155);
     return { x: rand(gap, w - gap), y: -40, gap, judged: false };

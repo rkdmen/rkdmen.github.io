@@ -1,4 +1,4 @@
-// Display modes a visitor can switch in the arcade. `fallback` is the state before they ever choose.
+// Display modes a visitor can switch inside the games. `fallback` is the state before they ever choose.
 export const MODES = [
   { key: 'mode-16bit', glyph: '👾', fallback: false },
   { key: 'mode-3d', glyph: '🧊', fallback: true }

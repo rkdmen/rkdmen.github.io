@@ -261,6 +261,8 @@ export async function createBossView(game) {
       renderer.dispose();
       // Browsers allow only a handful of live WebGL contexts.
       renderer.forceContextLoss();
+      renderer.domElement.remove();
+      layer.classList.remove('three');
     }
   };
 }

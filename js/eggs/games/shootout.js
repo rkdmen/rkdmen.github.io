@@ -1,5 +1,7 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
-import { wait, stage, prop, element, exitButton } from '../stage.js';
+import { wait, stage, prop, element } from '../stage.js';
+import { gameControls } from '../controls.js';
+import { bestOf } from '../scores.js';
 
 const SWIPE_MIN = 30;
 const GOAL_SIZE = 150;
@@ -63,7 +65,7 @@ export async function shootout() {
   const ball = prop(layer, '⚽', 36, spot.x, spot.y);
   const card = prop(layer, '', 16, w / 2, 26);
   card.classList.add('hud');
-  const quit = exitButton(layer);
+  const { quit } = gameControls(layer, { id: 'shootout', best: () => bestOf('shootout'), format: value => `${value}` }, () => {});
   const hint = prop(layer, '👆', 34, spot.x + 26, spot.y + 10);
   hint.animate([
     { transform: 'translateY(0)', opacity: 0 },

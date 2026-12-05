@@ -1,17 +1,15 @@
 import { STAY_PUT } from '../behaviors.js';
 import { surprise } from '../celebration.js';
-import { play, reducedMotion, choose } from '../engine.js';
+import { play, reducedMotion, rand, choose } from '../engine.js';
 import { blackHole, slotMachine, liftoff, hacked, reshuffle, newton, taegeuk, snowGlobe } from './page.js';
 import { avalanche, nightMode, skyline, roadTrip, flyover, stockTicker, shoeDrop } from './shows.js';
 import { corkPop, bullRun, heartShower, grill, antHeist } from './acts.js';
-import { golfGame, toPar } from './games/golf.js';
+import { golfGame } from './games/golf.js';
 import { shootout } from './games/shootout.js';
 import { sushiBelt } from './games/sushi.js';
 import { slalom } from './games/slalom.js';
 import { bossFight } from './boss.js';
-import { openArcade } from './arcade.js';
-import { bestOf, keepLowest, record, countVisit } from './scores.js';
-import { createTracker } from './tracker.js';
+import { keepLowest, record } from './scores.js';
 import { applySixteenBit } from './modes.js';
 
 const HOLD_MS = 600;
@@ -76,19 +74,11 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     keepLowest(id, result);
     record(id, result);
   };
-  const plain = value => `${value}`;
-  const games = [
-    { id: 'golf3', glyph: '⛳', best: () => bestOf('golf3'), format: total => `${total} (${toPar(Math.round(total))})`, play: scored('golf3', golfGame) },
-    { id: 'shootout', glyph: '⚽', best: () => bestOf('shootout'), format: plain, play: scored('shootout', shootout) },
-    { id: 'slalom', glyph: '🏂', best: () => bestOf('slalom'), format: plain, play: scored('slalom', slalom) },
-    { id: 'sushi', glyph: '🍣', best: () => bestOf('sushi'), format: seconds => `${seconds}s`, play: scored('sushi', sushiBelt) },
-    { id: 'boss', glyph: '😈', best: () => Number(localStorage.getItem('boss-best')) || 0, format: plain, play: bossRun }
-  ];
-  const [golf, penalties, gates, sushi] = games;
-  const visits = countVisit();
-  const arcade = () => takeover(async () => {
-    const game = await openArcade(games, visits);
-    if (game) await game.play();
+  // Each game emoji pulses on its own slow, random beat.
+  [labelled('Golf'), by('kick'), by('ski'), by('sushi'), by('devil')].forEach(el => {
+    el?.classList.add('has-game');
+    el?.style.setProperty('--pulse-every', `${rand(7, 12)}s`);
+    el?.style.setProperty('--pulse-delay', `${rand(0, 10)}s`);
   });
 
   // [egg id, element, what it starts]
@@ -105,42 +95,37 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['antHeist', by('crawl'), () => takeover(() => antHeist(choose(foods.filter(el => el !== by('sushi')))))],
     ['meltdown', by('bite'), () => pageMode('melting', 4250)],
     ['taegeuk', by('korea'), () => takeover(() => taegeuk(rowItems()))],
-    ['boss', by('devil'), () => takeover(bossRun)],
-    ['arcade', title, arcade]
+    ['boss', by('devil'), () => takeover(bossRun)]
   ];
   const doubleTaps = [
     ['disco', title, disco],
     ['slots', by('coin'), () => takeover(() => slotMachine(foodRow(), by('coin')))],
     ['cork', by('champagne'), () => corkPop(by('champagne'), emojis)],
     ['skyline', by('liberty'), () => takeover(() => skyline(by('liberty')))],
-    ['golf', labelled('Golf'), () => takeover(golf.play)],
-    ['shootout', by('kick'), () => takeover(penalties.play)],
+    ['golf', labelled('Golf'), () => takeover(scored('golf3', golfGame))],
+    ['shootout', by('kick'), () => takeover(scored('shootout', shootout))],
     ['roadTrip', by('drive'), () => takeover(() => roadTrip(by('drive')))],
     ['bullRun', by('charge'), () => takeover(() => bullRun(by('charge')))],
     ['grill', by('sizzle'), () => grill(foods)],
     ['ticker', by('crawl'), () => takeover(() => stockTicker(by('crawl')))],
     ['shoeDrop', by('stomp'), shoeDrop],
-    ['sushi', by('sushi'), () => takeover(sushi.play)],
+    ['sushi', by('sushi'), () => takeover(scored('sushi', sushiBelt))],
     ['newton', by('apple'), () => takeover(() => newton(by('apple'), emojis.filter(el => el !== by('apple'))))],
-    ['slalom', by('ski'), () => takeover(gates.play)]
+    ['slalom', by('ski'), () => takeover(scored('slalom', slalom))]
   ];
-  // Shake and the Konami code are left out of the count: no single device can do both.
-  const found = createTracker([...holds, ...doubleTaps].map(([id]) => id).concat('liftoff', 'tabReturn'), arcade);
-  // A scene that needs the page neither starts nor counts as found while another one has it.
-  const discover = (id, run) => () => {
+  // A scene that needs the page doesn't start while another one has it.
+  const unlessBusy = (id, run) => () => {
     if (isBusy() && !OVERLAYS.includes(id)) return;
-    found(id);
     run();
   };
-  holds.forEach(([id, el, run]) => onHold(el, discover(id, run)));
-  doubleTaps.forEach(([id, el, run]) => onDoubleTap(el, discover(id, run)));
+  holds.forEach(([id, el, run]) => onHold(el, unlessBusy(id, run)));
+  doubleTaps.forEach(([id, el, run]) => onDoubleTap(el, unlessBusy(id, run)));
 
-  wireLiftoff(discover('liftoff', () => takeover(() => liftoff(rowItems()))));
+  wireLiftoff(unlessBusy('liftoff', () => takeover(() => liftoff(rowItems()))));
   wireKonami(disco);
   wireShake(() => takeover(() => snowGlobe(rowItems())));
   wireTabReturn(() => {
     if (reducedMotion.matches || isBusy()) return;
-    found('tabReturn');
     emojis.forEach((el, i) => play(el, { rotate: [0, -20, 20, -12, 0] }, { duration: .7, delay: i * .02 }));
   });
 }

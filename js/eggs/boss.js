@@ -1,6 +1,7 @@
 import { reducedMotion, rand, choose, particles } from '../engine.js';
 import { createBossView } from './boss3d.js';
-import { wants3d } from './modes.js';
+import { MODES, wants3d, toggle, isOn } from './modes.js';
+import { gameControls, switchButton } from './controls.js';
 import { record } from './scores.js';
 import { wait, stage, prop, element } from './stage.js';
 import { FIGHTER, BOSSES } from './bossRoster.js';
@@ -349,6 +350,7 @@ export async function bossFight(devil, ammo) {
     round: 0,
     frame: 0,
     quit: false,
+    pixels: isOn(MODES[0]),
     enteredAt: 0,
     view: undefined,
     cancel: () => {}
@@ -416,16 +418,38 @@ export async function bossFight(devil, ammo) {
   // Browsers only start audio from a tap.
   layer.addEventListener('pointerdown', wakeSound, { once: true });
   layer.addEventListener('pointermove', steer);
-  const exit = element(layer, 'button', 'boss-button boss-exit', '✕');
-  exit.addEventListener('click', () => {
+  const [SIXTEEN_BIT, THREE_D] = MODES;
+  // Swaps the 3D view in or out, or redraws it, when a switch changes mid-fight.
+  const rebuildView = async () => {
+    game.view?.dispose();
+    game.view = undefined;
+    if (!wants3d()) return;
+    const view = await createBossView(game);
+    if (game.quit || !layer.isConnected) {
+      view?.dispose();
+    } else {
+      game.view = view;
+    }
+  };
+  const { row, quit } = gameControls(layer, { id: 'boss', best: () => Number(localStorage.getItem(BEST_KEY)) || 0, format: value => `${value}` }, extras => {
+    switchButton(extras, '🧊', () => isOn(THREE_D), () => {
+      toggle(THREE_D);
+      rebuildView();
+    });
+    const mute = element(extras, 'button', '', isMuted() ? '🔇' : '🔊');
+    mute.addEventListener('click', () => {
+      toggleMute();
+      wakeSound();
+      mute.textContent = isMuted() ? '🔇' : '🔊';
+    });
+  });
+  row.querySelector('[aria-pressed]').addEventListener('click', () => {
+    if (isOn(SIXTEEN_BIT) !== game.pixels) rebuildView();
+    game.pixels = isOn(SIXTEEN_BIT);
+  });
+  quit.then(() => {
     game.quit = true;
     game.cancel();
-  });
-  const mute = element(layer, 'button', 'boss-button boss-mute', isMuted() ? '🔇' : '🔊');
-  mute.addEventListener('click', () => {
-    toggleMute();
-    wakeSound();
-    mute.textContent = isMuted() ? '🔇' : '🔊';
   });
 
   const bossAt = (x, y, extra) => `translate(${x}px, ${y}px) ${extra}`;

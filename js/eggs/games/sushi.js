@@ -1,5 +1,7 @@
 import { reducedMotion, choose, particles } from '../../engine.js';
-import { wait, stage, prop, element, exitButton } from '../stage.js';
+import { wait, stage, prop, element } from '../stage.js';
+import { gameControls } from '../controls.js';
+import { bestOf } from '../scores.js';
 
 const PLATES = ['🍣', '🍤', '🍙', '🍱', '🥟', '🍥'];
 const GUESTS = ['🧑', '👩', '👴', '👧', '🧔', '👵'];
@@ -32,7 +34,7 @@ export async function sushiBelt() {
   Object.assign(ticket.style, { left: `${seat.x + 44}px`, top: `${seat.y - 44}px` });
   const progress = prop(layer, '', 16, w / 2, 96);
   progress.classList.add('hud');
-  const quit = exitButton(layer);
+  const { quit } = gameControls(layer, { id: 'sushi', best: () => bestOf('sushi'), format: seconds => `${seconds}s` }, () => {});
   const guests = shuffled(GUESTS);
   const opened = performance.now();
   let served = 0;
