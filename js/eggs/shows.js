@@ -2,43 +2,6 @@ import { play, reducedMotion, rand, choose, particles } from '../engine.js';
 import { torchFire } from '../trails.js';
 import { wait, stage, prop } from './stage.js';
 
-const RIDE_MS = 1600;
-
-// Snow buries the page, then the snowboarder carves it away from left to right.
-export async function avalanche() {
-  if (reducedMotion.matches || document.hidden) return;
-  const w = innerWidth;
-  const h = innerHeight;
-  const layer = stage();
-  const snow = document.createElement('div');
-  snow.className = 'avalanche';
-  layer.append(snow);
-  const flakes = Array.from({ length: 40 }, () => prop(layer, '❄️', rand(10, 22), rand(0, w), -20).animate([
-    { transform: 'translateY(0) rotate(0deg)' },
-    { transform: `translateY(${h + 40}px) rotate(${rand(-360, 360)}deg)` }
-  ], { duration: rand(900, 1700), delay: rand(0, 900), easing: 'ease-in', fill: 'both' }).finished);
-  try {
-    await snow.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
-      { duration: 1500, easing: 'ease-in', fill: 'both' }).finished;
-    await Promise.all(flakes);
-    await wait(300);
-    const rider = prop(layer, '🏂', 56, 0, 0);
-    await Promise.all([
-      snow.animate([
-        { clipPath: 'polygon(0% 0%, 130% 0%, 130% 100%, -25% 100%)' },
-        { clipPath: 'polygon(125% 0%, 130% 0%, 130% 100%, 100% 100%)' }
-      ], { duration: RIDE_MS, easing: 'linear', fill: 'forwards' }).finished,
-      rider.animate([
-        { transform: `translate(-40px, ${h * .25}px) rotate(10deg)` },
-        { transform: `translate(${w * .5}px, ${h * .52}px) rotate(-6deg)` },
-        { transform: `translate(${w + 60}px, ${h * .7}px) rotate(10deg)` }
-      ], { duration: RIDE_MS, easing: 'linear', fill: 'both' }).finished
-    ]);
-  } finally {
-    layer.remove();
-  }
-}
-
 const WOLF_RISE = 'translateY(-120px)';
 
 // Night falls, stars come out, and a wolf howls at the moon.

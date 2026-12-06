@@ -8,7 +8,6 @@ html.disco .emoji:nth-child(even){animation-delay:-.3s}
 @keyframes disco-floor{0%,100%{background:#ff3e81}17%{background:#ff9e31}33%{background:#ffe04a}50%{background:#42d9ab}67%{background:#49b8ff}83%{background:#9462f5}}
 @keyframes disco-bounce{from{translate:0 0}to{translate:0 -.45em}}
 .egg-prop{position:absolute;line-height:1;translate:-50% -50%;will-change:transform}
-.avalanche{position:absolute;inset:0;background:linear-gradient(#f4f9ff,#cfe2f5);box-shadow:inset 0 14px 18px -8px rgba(120,160,200,.55)}
 html.night{background:#0a1030;color:#e8ecff;transition:background .6s}
 .emoji.is-glowing{filter:drop-shadow(0 0 10px #fff3b0)}
 .night-star{color:#fff6db;animation:night-twinkle 1.2s ease-in-out infinite alternate}

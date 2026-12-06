@@ -2,7 +2,7 @@ import { STAY_PUT } from '../behaviors.js';
 import { surprise } from '../celebration.js';
 import { play, reducedMotion, rand, choose } from '../engine.js';
 import { blackHole, slotMachine, liftoff, hacked, reshuffle, newton, taegeuk, snowGlobe } from './page.js';
-import { avalanche, nightMode, skyline, roadTrip, flyover, stockTicker, shoeDrop } from './shows.js';
+import { nightMode, skyline, roadTrip, flyover, stockTicker, shoeDrop } from './shows.js';
 import { corkPop, bullRun, heartShower, grill, antHeist } from './acts.js';
 import { golfGame } from './games/golf.js';
 import { shootout } from './games/shootout.js';
@@ -12,15 +12,7 @@ import { bossFight } from './boss.js';
 import { keepLowest, record } from './scores.js';
 import { applySixteenBit } from './modes.js';
 
-const HOLD_MS = 600;
 const DOUBLE_TAP_MS = 400;
-
-function onHold(el, run) {
-  let hold;
-  el?.addEventListener('pointerdown', () => { hold = setTimeout(run, HOLD_MS); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => el?.addEventListener(type, () => clearTimeout(hold)));
-  el?.addEventListener('contextmenu', event => event.preventDefault());
-}
 
 function onDoubleTap(el, run) {
   let last = -DOUBLE_TAP_MS;
@@ -82,21 +74,6 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
   });
 
   // [egg id, element, what it starts]
-  const holds = [
-    ['blackHole', by('earth'), () => takeover(() => blackHole(by('earth'), rowItems().filter(el => el !== by('earth'))))],
-    ['avalanche', by('ski'), () => takeover(avalanche)],
-    ['night', labelled('Moon'), () => takeover(() => nightMode(labelled('Moon')))],
-    ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],
-    ['tipsy', by('wine'), () => pageMode('tipsy', 5000)],
-    ['caffeine', by('steam'), caffeine],
-    ['flyover', by('fly'), () => flyover(foodRow().map(el => el.textContent).join(''))],
-    ['heartbeat', by('heart'), () => { pageMode('heartbeat', 4000); heartShower(emojis); }],
-    ['reshuffle', by('shuffle'), () => takeover(() => reshuffle(movable()))],
-    ['antHeist', by('crawl'), () => takeover(() => antHeist(choose(foods.filter(el => el !== by('sushi')))))],
-    ['meltdown', by('bite'), () => pageMode('melting', 4250)],
-    ['taegeuk', by('korea'), () => takeover(() => taegeuk(rowItems()))],
-    ['boss', by('devil'), () => takeover(bossRun)]
-  ];
   const doubleTaps = [
     ['disco', title, disco],
     ['slots', by('coin'), () => takeover(() => slotMachine(foodRow(), by('coin')))],
@@ -107,18 +84,28 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['roadTrip', by('drive'), () => takeover(() => roadTrip(by('drive')))],
     ['bullRun', by('charge'), () => takeover(() => bullRun(by('charge')))],
     ['grill', by('sizzle'), () => grill(foods)],
-    ['ticker', by('crawl'), () => takeover(() => stockTicker(by('crawl')))],
+    ['ticker', by('crawl'), () => takeover(choose([() => stockTicker(by('crawl')), () => antHeist(choose(foods.filter(el => el !== by('sushi'))))]))],
     ['shoeDrop', by('stomp'), shoeDrop],
     ['sushi', by('sushi'), () => takeover(scored('sushi', sushiBelt))],
     ['newton', by('apple'), () => takeover(() => newton(by('apple'), emojis.filter(el => el !== by('apple'))))],
-    ['slalom', by('ski'), () => takeover(scored('slalom', slalom))]
+    ['slalom', by('ski'), () => takeover(scored('slalom', slalom))],
+    ['blackHole', by('earth'), () => takeover(() => blackHole(by('earth'), rowItems().filter(el => el !== by('earth'))))],
+    ['night', labelled('Moon'), () => takeover(() => nightMode(labelled('Moon')))],
+    ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],
+    ['tipsy', by('wine'), () => pageMode('tipsy', 5000)],
+    ['caffeine', by('steam'), caffeine],
+    ['flyover', by('fly'), () => flyover(foodRow().map(el => el.textContent).join(''))],
+    ['heartbeat', by('heart'), () => { pageMode('heartbeat', 4000); heartShower(emojis); }],
+    ['reshuffle', by('shuffle'), () => takeover(() => reshuffle(movable()))],
+    ['meltdown', by('bite'), () => pageMode('melting', 4250)],
+    ['taegeuk', by('korea'), () => takeover(() => taegeuk(rowItems()))],
+    ['boss', by('devil'), () => takeover(bossRun)]
   ];
   // A scene that needs the page doesn't start while another one has it.
   const unlessBusy = (id, run) => () => {
     if (isBusy() && !OVERLAYS.includes(id)) return;
     run();
   };
-  holds.forEach(([id, el, run]) => onHold(el, unlessBusy(id, run)));
   doubleTaps.forEach(([id, el, run]) => onDoubleTap(el, unlessBusy(id, run)));
 
   wireLiftoff(unlessBusy('liftoff', () => takeover(() => liftoff(rowItems()))));
