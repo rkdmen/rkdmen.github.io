@@ -5,6 +5,7 @@ import { gameControls, switchButton } from './controls.js';
 import { wait, stage, prop, element, retire } from './stage.js';
 import { FIGHTER, BOSSES } from './bossRoster.js';
 import { sfx, wakeSound, isMuted, toggleMute } from './sound.js';
+import { jumpScare } from './scare.js';
 
 const BOSS_SIZE = 110;
 const LIVES = 3;
@@ -31,6 +32,7 @@ const SLAM_EVERY_MS = 8000;
 const LOOP_HEALTH = .4;
 const LOOP_TEMPO = .2;
 const WARN_MS = 380;
+const HEARTBEAT_MS = 650;
 const EFFECTS = ['stun', 'rapid', 'shield', 'triple', 'magnet', 'slow'];
 
 const BUFFS = {
@@ -150,6 +152,11 @@ function fightBoss(game, foe, fullHp, tempo) {
       boss.hurt = Math.max(0, boss.hurt - dt);
       boss.wince = Math.max(0, boss.wince - dt);
       game.shake = Math.max(0, game.shake - dt);
+      if ((player.lives === 1 || phase === 2) && clock.beat <= 0) {
+        clock.beat = HEARTBEAT_MS;
+        sfx('heartbeat');
+        game.vignette.animate([{ opacity: .3 }, { opacity: player.lives === 1 ? 1 : .6 }, { opacity: .3 }], { duration: 300, fill: 'forwards' });
+      }
       boss.clock += foeDt * (1 + phase * .45);
       // Each new phase clears the field and announces itself before the harder attacks start.
       if (phase > reached) {
@@ -158,9 +165,9 @@ function fightBoss(game, foe, fullHp, tempo) {
         game.hazards = [];
         game.shake = 600;
         timers.a = 900;
-        sfx('enter');
-        game.fx(boss, ['💢', '🔥', '⚡'], 14);
-        boss.node.animate([{ scale: 1 }, { scale: 1.6 }, { scale: 1 }], { duration: 600 });
+        sfx('scream');
+        game.blackout();
+        jumpScare(layer, boss.node.textContent);
       }
       game.pending = game.pending.filter(shot => {
         shot.left -= foeDt;
@@ -354,6 +361,7 @@ export async function bossFight(devil, ammo) {
     charge: meter(layer, 'boss-charge'),
     knob: element(element(layer, 'div', 'boss-slider', ''), 'i', '', ''),
     shadow: element(layer, 'i', 'boss-shadow', ''),
+    vignette: element(layer, 'i', 'vignette', ''),
     hearts: prop(layer, '', 16, 52, 58),
     tally: prop(layer, `🏆 ${best}`, 16, w / 2, 58),
     lineup: prop(layer, '', 14, w / 2, 84),
@@ -361,7 +369,7 @@ export async function bossFight(devil, ammo) {
     player: { node: prop(layer, '', 44, 0, 0), x: w / 2, y: h - CONTROL_STRIP - 44, aim: w / 2, charge: 0, lives: LIVES },
     side: { node: prop(layer, '🐜', 22, 0, 0), x: w / 2 },
     timers: {},
-    clock: { fire: 0, side: 0, buff: 3000 },
+    clock: { fire: 0, side: 0, buff: 3000, beat: 0 },
     shots: [],
     pending: [],
     hazards: [],
@@ -440,6 +448,10 @@ export async function bossFight(devil, ammo) {
     game.shake = 350;
     sfx('hurt');
     game.fx(player, ['💫', '⭐'], 6);
+  };
+  game.blackout = () => {
+    layer.classList.add('blackout');
+    setTimeout(() => layer.classList.remove('blackout'), 450);
   };
 
   const steer = event => { player.aim = event.clientX; };
@@ -554,14 +566,11 @@ export async function bossFight(devil, ammo) {
     if (result === 'lost') {
       player.node.textContent = '💀';
       boss.gloating = true;
-      sfx('lose');
-      await boss.node.animate([
-        { transform: bossAt(boss.x, boss.y, 'scale(1) rotate(0deg)') },
-        { transform: bossAt(boss.x, boss.y, 'scale(1.5) rotate(-10deg)') },
-        { transform: bossAt(boss.x, boss.y, 'scale(1.3) rotate(10deg)') },
-        { transform: bossAt(boss.x, boss.y, 'scale(1.5) rotate(-10deg)') },
-        { transform: bossAt(boss.x, boss.y, 'scale(0)') }
-      ], { duration: 1800, fill: 'forwards' }).finished;
+      sfx('scream');
+      layer.classList.add('blackout');
+      boss.node.hidden = true;
+      await jumpScare(layer, boss.node.textContent);
+      await wait(600);
       return { outcome: 'lost', score: game.score };
     }
     return { outcome: 'quit', score: game.score };

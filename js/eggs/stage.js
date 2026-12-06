@@ -29,7 +29,6 @@ export function stage() {
   return layer;
 }
 
-// A glyph centred on a point of the stage.
 // Fades a finished scene out instead of cutting it.
 export function retire(layer) {
   layer.style.pointerEvents = 'none';
@@ -38,6 +37,7 @@ export function retire(layer) {
     .then(() => layer.remove());
 }
 
+// A glyph centred on a point of the stage.
 export function prop(layer, text, size, x, y) {
   const node = document.createElement('span');
   node.className = 'egg-prop';

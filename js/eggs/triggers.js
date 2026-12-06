@@ -8,7 +8,7 @@ import { golfGame, GOLF_SCORE } from './games/golf.js';
 import { shootout, SHOOTOUT_SCORE } from './games/shootout.js';
 import { sushiBelt, SUSHI_SCORE } from './games/sushi.js';
 import { slalom, SLALOM_SCORE } from './games/slalom.js';
-import { darkRoom, DARK_SCORE } from './games/dark.js';
+import { nightRun, RUN_SCORE } from './games/run.js';
 import { bossFight, BOSS_SCORE } from './boss.js';
 import { finale } from './controls.js';
 import { keepLowest, keepHighest } from './scores.js';
@@ -104,7 +104,7 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['sushi', by('sushi'), arcade('🍣', sushiBelt, keepHighest, SUSHI_SCORE)],
     ['newton', by('apple'), () => takeover(() => newton(by('apple'), emojis.filter(el => el !== by('apple'))))],
     ['slalom', by('ski'), arcade('🏂', slalom, keepLowest, SLALOM_SCORE)],
-    ['dark', by('bleed'), arcade('🩸', darkRoom, keepHighest, DARK_SCORE)],
+    ['run', by('bleed'), arcade('🔪', nightRun, keepHighest, RUN_SCORE)],
     ['blackHole', by('earth'), () => takeover(() => blackHole(by('earth'), rowItems().filter(el => el !== by('earth'))))],
     ['night', labelled('Moon'), () => takeover(() => nightMode(labelled('Moon')))],
     ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],

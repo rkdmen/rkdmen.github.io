@@ -10,7 +10,6 @@ const MAX_STROKES = PAR * 2;
 const SHOT_POWER = .006;
 const MAX_SPEED = 1.6;
 const HOLE_RADIUS = 22;
-const GREEN_RADIUS = 78;
 const SINK_SPEED = 1.1;
 const BALL_RADIUS = 7;
 const GRASS_ROLL = .985;
@@ -21,6 +20,8 @@ const SPLASH_MS = 800;
 const SAND_SPRAY_MS = 70;
 const TEE_CLEARANCE = 70;
 const PLACE_TRIES = 40;
+// Clear grass between any two shapes, wider than the green's fringe.
+const SHAPE_GAP = 18;
 // On the green the aim line shows where the putt stops.
 const ROLL_REACH = 16 / (1 - GRASS_ROLL);
 // Strokes on a par 3, from a hole in one to par; anything over is an onion.
@@ -56,16 +57,18 @@ function spray(layer, { x, y }, kind, count, reach) {
 function buildCourse(layer, w, h) {
   const ground = element(layer, 'div', 'course', '');
   const tee = { x: rand(w * .18, w * .82), y: rand(h * .82, h * .9) };
-  const hole = { x: rand(w * .18, w * .82), y: rand(h * .13, h * .28) };
+  const green = { rx: rand(70, 92), ry: rand(50, 66) };
+  Object.assign(green, { x: rand(green.rx + 10, w - green.rx - 10), y: rand(h * .1 + green.ry, h * .3) });
+  const hole = { x: green.x + rand(-.45, .45) * green.rx, y: green.y + rand(-.4, .4) * green.ry };
   const taken = [
     { x: tee.x, y: tee.y, rx: TEE_CLEARANCE, ry: TEE_CLEARANCE },
-    { x: hole.x, y: hole.y, rx: GREEN_RADIUS, ry: GREEN_RADIUS }
+    green
   ];
   // Tries random spots until one clears everything already placed.
   const fit = (rx, ry) => {
     for (let i = 0; i < PLACE_TRIES; i++) {
       const spot = { x: rand(rx, w - rx), y: rand(h * .1 + ry, h * .92 - ry), rx, ry };
-      const clear = taken.every(other => Math.abs(spot.x - other.x) > rx + other.rx || Math.abs(spot.y - other.y) > ry + other.ry);
+      const clear = taken.every(other => Math.abs(spot.x - other.x) > rx + other.rx + SHAPE_GAP || Math.abs(spot.y - other.y) > ry + other.ry + SHAPE_GAP);
       if (clear) {
         taken.push(spot);
         return spot;
@@ -73,25 +76,25 @@ function buildCourse(layer, w, h) {
     }
     return undefined;
   };
-  const patch = (name, count, size) => Array.from({ length: count }, () => fit(...size())).filter(Boolean).map(shape => {
+  const paint = (name, shape) => {
     Object.assign(element(ground, 'i', name, '').style, {
       left: `${shape.x - shape.rx}px`, top: `${shape.y - shape.ry}px`, width: `${shape.rx * 2}px`, height: `${shape.ry * 2}px`
     });
     return shape;
-  });
-  const bunkers = patch('bunker', 2, () => [rand(48, 78), rand(30, 46)]);
-  const ponds = patch('pond', Math.random() < .5 ? 1 : 2, () => [rand(52, 80), rand(34, 50)]);
+  };
+  const patch = (name, count, size) => Array.from({ length: count }, () => fit(...size())).filter(Boolean).map(shape => paint(name, shape));
+  paint('green', green);
+  const bunkers = patch('bunker', 2, () => [rand(30, 46), rand(20, 30)]);
+  const ponds = patch('pond', Math.random() < .5 ? 1 : 2, () => [rand(36, 54), rand(24, 34)]);
   const trees = Array.from({ length: Math.round(rand(3, 5)) }, () => fit(TREE_RADIUS + 6, TREE_RADIUS + 6)).filter(Boolean)
     .map(({ x, y }) => ({ node: prop(ground, Math.random() < .5 ? '🌳' : '🌲', 46, x, y), x, y }));
-  layer.style.setProperty('--hole-x', `${hole.x}px`);
-  layer.style.setProperty('--hole-y', `${hole.y}px`);
   const flag = prop(ground, '⛳', 40, hole.x, hole.y);
-  return { ground, tee, hole, flag, bunkers, ponds, trees };
+  return { ground, tee, hole, green, flag, bunkers, ponds, trees };
 }
 
 // One hole from the tee to the cup. Resolves with the strokes it took, water penalties included.
 function playHole(layer, course, w, h, onStroke) {
-  const { tee: firstTee, hole, bunkers, ponds, trees, ground } = course;
+  const { tee: firstTee, hole, green, bunkers, ponds, trees, ground } = course;
   const aim = element(ground, 'i', 'aim', '');
   const ballNode = element(ground, 'i', 'golf-ball', '');
   const ball = { x: firstTee.x, y: firstTee.y, vx: 0, vy: 0 };
@@ -117,7 +120,7 @@ function playHole(layer, course, w, h, onStroke) {
     if (!drag) return;
     const { x, y } = pull(event);
     const speed = Math.min(Math.hypot(x, y) * SHOT_POWER, MAX_SPEED);
-    const putting = Math.hypot(ball.x - hole.x, ball.y - hole.y) < GREEN_RADIUS;
+    const putting = inside(ball, green);
     aim.classList.toggle('putt', putting);
     aim.style.width = `${putting ? speed * ROLL_REACH : speed / SHOT_POWER}px`;
     aim.style.transform = `translate(${ball.x}px, ${ball.y}px) rotate(${Math.atan2(y, x)}rad)`;
