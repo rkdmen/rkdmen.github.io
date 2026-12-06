@@ -25,13 +25,19 @@ export function stage() {
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
   // In-app browsers (Instagram, Threads) drag their sheet down on a swipe unless the touch is cancelled.
-  layer.addEventListener('touchmove', event => {
-    if (!event.target.closest('.game-history')) event.preventDefault();
-  }, { passive: false });
+  layer.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
   return layer;
 }
 
 // A glyph centred on a point of the stage.
+// Fades a finished scene out instead of cutting it.
+export function retire(layer) {
+  layer.style.pointerEvents = 'none';
+  layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).finished
+    .catch(() => {})
+    .then(() => layer.remove());
+}
+
 export function prop(layer, text, size, x, y) {
   const node = document.createElement('span');
   node.className = 'egg-prop';

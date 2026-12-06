@@ -1,5 +1,5 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
-import { wait, stage, prop, element } from '../stage.js';
+import { wait, stage, prop, element, retire } from '../stage.js';
 import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
 
@@ -28,6 +28,8 @@ const RESULTS = ['🎯', '🐦', '👌'];
 const ONION = '🧅';
 
 const inside = (point, shape) => ((point.x - shape.x) / shape.rx) ** 2 + ((point.y - shape.y) / shape.ry) ** 2 < 1;
+export const GOLF_SCORE = { id: 'golf3', best: () => bestOf('golf3'), format: total => `${total} (${toPar(total)})` };
+
 const resultOf = strokes => RESULTS[strokes - 1] ?? ONION;
 
 // A round's total against par: E, +2, -1.
@@ -232,7 +234,7 @@ export async function golfGame() {
   layer.classList.add('fairway', 'links');
   const card = prop(layer, '', 16, w / 2, 26);
   card.classList.add('scorecard');
-  const { quit } = gameControls(layer, { id: 'golf3', best: () => bestOf('golf3'), format: total => `${total} (${toPar(total)})` }, () => {});
+  const { quit } = gameControls(layer, () => {});
   const results = [];
   let course;
   let total = 0;
@@ -263,6 +265,6 @@ export async function golfGame() {
     return total;
   } finally {
     cancelAnimationFrame(course?.frame);
-    layer.remove();
+    retire(layer);
   }
 }

@@ -1,5 +1,5 @@
 import { reducedMotion, rand, particles } from '../../engine.js';
-import { wait, stage, prop, element } from '../stage.js';
+import { wait, stage, prop, element, retire } from '../stage.js';
 import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
 
@@ -14,10 +14,18 @@ const HIT_X = 28;
 const HIT_Y = 18;
 const JUMP_MS = 700;
 const RAMP_CHANCE = .35;
+// The yeti's lead in steps: a miss or crash costs one, a clean gate wins half back.
+const YETI_START = 3;
+const YETI_MAX = 4;
+const YETI_STEP_PX = 34;
+
+// A run the yeti ends scores 0.
+export const SLALOM_SCORE = { id: 'slalom', best: () => bestOf('slalom'), format: gates => (gates ? `${gates} 🚩` : '🦍') };
 
 // Steer the boarder between the flags through the snowfall; the run ends after five gates in a row.
 // Gates vary in width, and the slope speeds up as the streak builds. Between gates sits a rock or tree that breaks
-// the streak, or a ramp whose jump takes a gate off the count. Resolves with the number of gates it took.
+// the streak, or a ramp whose jump takes a gate off the count. A yeti closes in on every miss and crash and ends
+// the run when it catches you. Resolves with the number of gates it took, or 0 when caught.
 export async function slalom() {
   if (reducedMotion.matches || document.hidden) return undefined;
   const w = innerWidth;
@@ -40,7 +48,7 @@ export async function slalom() {
   }
   const score = prop(layer, '', 18, w / 2, 28);
   score.classList.add('hud');
-  const { quit } = gameControls(layer, { id: 'slalom', best: () => bestOf('slalom'), format: value => `${value}` }, () => {});
+  const { quit } = gameControls(layer, () => {});
   // Halfway between gates: something to dodge, or a ramp to hit.
   const newObstacle = () => {
     const ramp = Math.random() < RAMP_CHANCE;
@@ -57,6 +65,13 @@ export async function slalom() {
   let gate = newGate();
   let obstacle;
   let airborneUntil = 0;
+  let lead = YETI_START;
+  const yeti = { node: prop(layer, '🦍', 52, 0, 0), x: w / 2, y: h + 60 };
+  yeti.node.classList.add('yeti');
+  const loseGround = () => {
+    lead -= 1;
+    yeti.node.animate([{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], { duration: 300 });
+  };
   let streak = 0;
   let gates = 0;
   let frame = 0;
@@ -89,6 +104,7 @@ export async function slalom() {
           } else if (reached && !obstacle.ramp && now > airborneUntil) {
             obstacle.judged = true;
             streak = 0;
+            loseGround();
             particles(rider, ['💥', '❄️'], 6);
             layer.animate([{ translate: '0 0' }, { translate: '-10px 4px' }, { translate: '10px -4px' }, { translate: '0 0' }], { duration: 300 });
           }
@@ -122,6 +138,11 @@ export async function slalom() {
           gate.judged = true;
           gates += 1;
           streak = through ? streak + 1 : 0;
+          if (through) {
+            lead = Math.min(YETI_MAX, lead + .5);
+          } else {
+            loseGround();
+          }
           particles(rider, through ? ['❄️', '✨'] : ['💢'], through ? 6 : 3);
           if (!through) layer.animate([{ translate: '0 0' }, { translate: '-8px 0' }, { translate: '8px 0' }, { translate: '0 0' }], { duration: 250 });
         }
@@ -131,12 +152,18 @@ export async function slalom() {
         const spin = air > 0 ? (1 - air) * 360 : 0;
         rider.style.transform = `translate(${riderX}px, ${riderY - lift * 40}px) rotate(${lean + spin}deg) scale(${1 + lift * .5})`;
         layer.style.setProperty('--streak', streak);
+        const chaseY = riderY + 30 + Math.max(0, lead) * YETI_STEP_PX;
+        yeti.y += (chaseY - yeti.y) * Math.min(1, dt / 250);
+        yeti.x += (riderX - yeti.x) * Math.min(1, dt / 400);
+        yeti.node.style.transform = `translate(${yeti.x}px, ${yeti.y}px) rotate(${Math.sin(now / 120) * 8}deg)`;
         flags.forEach((flag, i) => {
           flag.style.transform = `translate(${gate.x + (i - .5) * gate.gap}px, ${gate.y}px)`;
         });
         score.textContent = '●'.repeat(streak) + '○'.repeat(GATES_TO_WIN - streak);
-        if (streak === GATES_TO_WIN) {
-          resolve(true);
+        if (lead <= 0 && Math.abs(yeti.y - (riderY + 30)) < 6) {
+          resolve('caught');
+        } else if (streak === GATES_TO_WIN) {
+          resolve('won');
         } else {
           frame = requestAnimationFrame(step);
         }
@@ -144,11 +171,24 @@ export async function slalom() {
       frame = requestAnimationFrame(step);
     }), quit]);
     if (!finished) return undefined;
+    if (finished === 'caught') {
+      particles(rider, ['💢', '❄️', '💥'], 12);
+      await Promise.all([
+        yeti.node.animate([
+          { transform: `translate(${yeti.x}px, ${yeti.y}px) scale(1)` },
+          { transform: `translate(${riderX}px, ${riderY - 20}px) scale(2.2)` }
+        ], { duration: 450, easing: 'ease-in', fill: 'forwards' }).finished,
+        layer.animate([{ translate: '0 0' }, { translate: '-12px 6px' }, { translate: '12px -6px' }, { translate: '0 0' }], { duration: 300, iterations: 2 }).finished
+      ]);
+      rider.textContent = '😵';
+      await wait(900);
+      return 0;
+    }
     particles(rider, ['✨', '🎉', '❄️'], 12);
     await wait(700);
     return gates;
   } finally {
     cancelAnimationFrame(frame);
-    layer.remove();
+    retire(layer);
   }
 }

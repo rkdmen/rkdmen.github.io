@@ -47,7 +47,9 @@ const SOUNDS = {
   enter: tune([196, 185, 175, 147], 150, 260),
   beaten: tune([523, 659, 784, 1047], 90, 200),
   win: tune([523, 659, 784, 1047, 784, 1047, 1319], 110, 260),
-  lose: tune([392, 330, 262, 196], 180, 320)
+  lose: tune([392, 330, 262, 196], 180, 320),
+  heartbeat: [note(70, 45, 110, 'sine', .35, 0), note(64, 40, 120, 'sine', .26, 170)],
+  scream: [note(1200, 300, 900, 'sawtooth', .12, 0), note(1500, 420, 900, 'square', .05, 30), note(900, 200, 1000, 'sawtooth', .1, 60)]
 };
 
 export function sfx(name) {

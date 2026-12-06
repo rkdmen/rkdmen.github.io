@@ -2,8 +2,7 @@ import { reducedMotion, rand, choose, particles } from '../engine.js';
 import { createBossView } from './boss3d.js';
 import { MODES, wants3d, toggle, isOn } from './modes.js';
 import { gameControls, switchButton } from './controls.js';
-import { record } from './scores.js';
-import { wait, stage, prop, element } from './stage.js';
+import { wait, stage, prop, element, retire } from './stage.js';
 import { FIGHTER, BOSSES } from './bossRoster.js';
 import { sfx, wakeSound, isMuted, toggleMute } from './sound.js';
 
@@ -330,10 +329,13 @@ function fightBoss(game, foe, fullHp, tempo) {
   });
 }
 
+export const BOSS_SCORE = { id: 'boss', best: () => Number(localStorage.getItem(BEST_KEY)) || 0, format: score => `${score}` };
+
 // The devil leaves his slot and has to be shot down with the page's own emojis, followed by two more bosses.
-// Slide along the bottom strip to move; firing is automatic. Resolves with 'won', 'lost' or 'quit'.
+// Slide along the bottom strip to move; firing is automatic. Resolves with the outcome ('won', 'lost' or 'quit')
+// and the score.
 export async function bossFight(devil, ammo) {
-  if (reducedMotion.matches || document.hidden) return 'quit';
+  if (reducedMotion.matches || document.hidden) return { outcome: 'quit', score: 0 };
   const w = innerWidth;
   const h = innerHeight;
   const slot = devil.getBoundingClientRect();
@@ -458,7 +460,7 @@ export async function bossFight(devil, ammo) {
       game.view = view;
     }
   };
-  const { row, quit } = gameControls(layer, { id: 'boss', best: () => Number(localStorage.getItem(BEST_KEY)) || 0, format: value => `${value}` }, extras => {
+  const { row, quit } = gameControls(layer, extras => {
     switchButton(extras, '🧊', () => isOn(THREE_D), () => {
       toggle(THREE_D);
       rebuildView();
@@ -539,7 +541,6 @@ export async function bossFight(devil, ammo) {
     }
 
     localStorage.setItem(BEST_KEY, String(Math.max(best, game.score)));
-    record('boss', game.score);
     if (cleared) {
       devil.textContent = '😇';
       boss.node.textContent = '😇';
@@ -548,7 +549,7 @@ export async function bossFight(devil, ammo) {
         { transform: bossAt(boss.x, boss.y - 30, 'scale(1.2)'), offset: .4 },
         { transform: bossAt(home.x, home.y, 'scale(.2)') }
       ], { duration: 1300, easing: 'ease-in-out', fill: 'forwards' }).finished;
-      return 'won';
+      return { outcome: 'won', score: game.score };
     }
     if (result === 'lost') {
       player.node.textContent = '💀';
@@ -561,13 +562,13 @@ export async function bossFight(devil, ammo) {
         { transform: bossAt(boss.x, boss.y, 'scale(1.5) rotate(-10deg)') },
         { transform: bossAt(boss.x, boss.y, 'scale(0)') }
       ], { duration: 1800, fill: 'forwards' }).finished;
-      return 'lost';
+      return { outcome: 'lost', score: game.score };
     }
-    return 'quit';
+    return { outcome: 'quit', score: game.score };
   } finally {
     cancelAnimationFrame(game.frame);
     game.view?.dispose();
     devil.style.visibility = '';
-    layer.remove();
+    retire(layer);
   }
 }

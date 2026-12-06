@@ -1,24 +1,8 @@
-import { element } from './stage.js';
+import { particles } from '../engine.js';
+import { stage, element } from './stage.js';
 import { MODES, isOn, toggle } from './modes.js';
-import { historyOf } from './scores.js';
 
 const [SIXTEEN_BIT] = MODES;
-const dateOf = time => new Date(time).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' });
-const rounded = value => Math.round(value * 10) / 10;
-
-// Best, times played, average, and the latest results with their dates, over the game.
-function historyPanel(layer, { id, best, format }) {
-  const panel = element(layer, 'div', 'game-history', '');
-  const { plays, total, recent } = historyOf(id);
-  const top = best();
-  element(panel, 'h3', '', plays ? `🏆 ${top ? format(top) : '·'} · 🎮 ${plays} · ⌀ ${format(rounded(total / plays))}` : 'No games yet');
-  const list = element(panel, 'ol', '', '');
-  recent.forEach(play => {
-    const entry = element(list, 'li', '', format(play.result));
-    element(entry, 'small', '', dateOf(play.at));
-  });
-  return panel;
-}
 
 // A switch that shows its on or off state.
 export function switchButton(row, glyph, isPressed, flip) {
@@ -31,17 +15,11 @@ export function switchButton(row, glyph, isPressed, flip) {
   return button;
 }
 
-// The buttons down a game's right edge: history, 16-bit and ✕. `addExtras` adds the game's own between them.
+// The buttons down a game's right edge: 16-bit and ✕. `addExtras` adds the game's own between them.
 // Returns the row and a promise that resolves on ✕.
-export function gameControls(layer, game, addExtras) {
+export function gameControls(layer, addExtras) {
   const row = element(layer, 'div', 'game-controls', '');
   row.addEventListener('pointerdown', event => event.stopPropagation());
-  let panel;
-  const log = element(row, 'button', '', '📜');
-  log.addEventListener('click', () => {
-    panel = panel ? panel.remove() : historyPanel(layer, game);
-    log.textContent = panel ? '🎮' : '📜';
-  });
   switchButton(row, '👾', () => isOn(SIXTEEN_BIT), () => toggle(SIXTEEN_BIT));
   addExtras(row);
   const quit = new Promise(resolve => {
@@ -50,4 +28,35 @@ export function gameControls(layer, game, addExtras) {
     exit.addEventListener('click', () => resolve(undefined));
   });
   return { row, quit };
+}
+
+// The result card over a finished game. Resolves true to play again, false to close.
+export function finale({ glyph, score, isBest }) {
+  const layer = stage();
+  layer.classList.add('fairway', 'finale');
+  const card = element(layer, 'div', 'finale-card', '');
+  const badge = element(card, 'div', 'finale-glyph', glyph);
+  element(card, 'div', 'finale-score', score);
+  if (isBest) {
+    element(card, 'div', 'finale-best', '🏆 New best');
+    setTimeout(() => particles(badge, ['🎉', '✨', '⭐'], 14), 350);
+  }
+  const row = element(card, 'div', 'finale-actions', '');
+  const again = element(row, 'button', '', '🔁');
+  again.setAttribute('aria-label', 'Play again');
+  const done = element(row, 'button', '', '✕');
+  done.setAttribute('aria-label', 'Close');
+  return new Promise(resolve => {
+    const close = choice => {
+      layer.style.pointerEvents = 'none';
+      layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).finished
+        .catch(() => {})
+        .then(() => {
+          layer.remove();
+          resolve(choice);
+        });
+    };
+    again.addEventListener('click', () => close(true));
+    done.addEventListener('click', () => close(false));
+  });
 }
