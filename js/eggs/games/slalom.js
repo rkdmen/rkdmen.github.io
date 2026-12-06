@@ -10,10 +10,14 @@ const FLURRIES = 40;
 const CARVE_EVERY_MS = 45;
 const CARVE_LIFE_MS = 900;
 const MAX_LEAN = 28;
+const HIT_X = 28;
+const HIT_Y = 18;
+const JUMP_MS = 700;
+const RAMP_CHANCE = .35;
 
 // Steer the boarder between the flags through the snowfall; the run ends after five gates in a row.
-// Gates vary in width, and the slope speeds up as the streak builds.
-// Resolves with the number of gates it took.
+// Gates vary in width, and the slope speeds up as the streak builds. Between gates sits a rock or tree that breaks
+// the streak, or a ramp whose jump takes a gate off the count. Resolves with the number of gates it took.
 export async function slalom() {
   if (reducedMotion.matches || document.hidden) return undefined;
   const w = innerWidth;
@@ -37,6 +41,12 @@ export async function slalom() {
   const score = prop(layer, '', 18, w / 2, 28);
   score.classList.add('hud');
   const { quit } = gameControls(layer, { id: 'slalom', best: () => bestOf('slalom'), format: value => `${value}` }, () => {});
+  // Halfway between gates: something to dodge, or a ramp to hit.
+  const newObstacle = () => {
+    const ramp = Math.random() < RAMP_CHANCE;
+    const node = ramp ? element(layer, 'i', 'ramp', '') : prop(layer, Math.random() < .5 ? '🪨' : '🌲', 40, 0, 0);
+    return { node, ramp, x: rand(40, w - 40), y: -40, judged: false };
+  };
   const newGate = () => {
     const gap = rand(105, 155);
     return { x: rand(gap, w - gap), y: -40, gap, judged: false };
@@ -45,6 +55,8 @@ export async function slalom() {
   let riderX = w / 2;
   let lean = 0;
   let gate = newGate();
+  let obstacle;
+  let airborneUntil = 0;
   let streak = 0;
   let gates = 0;
   let frame = 0;
@@ -64,6 +76,27 @@ export async function slalom() {
         riderX += glide;
         lean += (Math.max(-MAX_LEAN, Math.min(MAX_LEAN, glide * 5)) - lean) * .2;
         gate.y += fall;
+        if (!obstacle && gate.y > h / 2) obstacle = newObstacle();
+        if (obstacle) {
+          obstacle.y += fall;
+          obstacle.node.style.transform = `translate(${obstacle.x}px, ${obstacle.y}px)`;
+          const reached = !obstacle.judged && Math.abs(obstacle.y - riderY) < HIT_Y && Math.abs(riderX - obstacle.x) < HIT_X;
+          if (reached && obstacle.ramp && now > airborneUntil) {
+            obstacle.judged = true;
+            airborneUntil = now + JUMP_MS;
+            gates = Math.max(0, gates - 1);
+            particles(rider, ['✨', '⭐'], 6);
+          } else if (reached && !obstacle.ramp && now > airborneUntil) {
+            obstacle.judged = true;
+            streak = 0;
+            particles(rider, ['💥', '❄️'], 6);
+            layer.animate([{ translate: '0 0' }, { translate: '-10px 4px' }, { translate: '10px -4px' }, { translate: '0 0' }], { duration: 300 });
+          }
+          if (obstacle.y > h + 40) {
+            obstacle.node.remove();
+            obstacle = undefined;
+          }
+        }
         trees.forEach(tree => {
           const y = tree.y + fall > h + 40 ? -40 : tree.y + fall;
           Object.assign(tree, { y });
@@ -93,7 +126,11 @@ export async function slalom() {
           if (!through) layer.animate([{ translate: '0 0' }, { translate: '-8px 0' }, { translate: '8px 0' }, { translate: '0 0' }], { duration: 250 });
         }
         if (gate.y > h + 40) gate = newGate();
-        rider.style.transform = `translate(${riderX}px, ${riderY}px) rotate(${lean}deg)`;
+        const air = Math.max(0, airborneUntil - now) / JUMP_MS;
+        const lift = Math.sin(air * Math.PI);
+        const spin = air > 0 ? (1 - air) * 360 : 0;
+        rider.style.transform = `translate(${riderX}px, ${riderY - lift * 40}px) rotate(${lean + spin}deg) scale(${1 + lift * .5})`;
+        layer.style.setProperty('--streak', streak);
         flags.forEach((flag, i) => {
           flag.style.transform = `translate(${gate.x + (i - .5) * gate.gap}px, ${gate.y}px)`;
         });

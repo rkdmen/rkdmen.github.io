@@ -44,9 +44,21 @@ function nextShot(layer, spot, reach, aimLine) {
   });
 }
 
-// The keeper paces the goal line; swipe up or tap the goal to shoot where he is not.
-// His speed and reach, and the spot you shoot from, change every game.
-// Resolves with the number of shots it took to score.
+const KICKS = 5;
+const POST_WIDTH = 7;
+const DIVE_REACH = 70;
+// How often the keeper reads your shot and how often the rival scores.
+const KEEPER_READS = .4;
+const RIVAL_SCORES = .7;
+const SCORED = '✅';
+const MISSED = '❌';
+const OPEN = '·';
+
+const tally = (kicks, rounds) => [...kicks, ...Array(Math.max(0, rounds - kicks.length)).fill(OPEN)].join('');
+const goalsIn = kicks => kicks.filter(kick => kick === SCORED).length;
+
+// Five kicks each against a rival, then sudden death if level. The keeper paces the goal line and dives when you shoot:
+// sometimes he reads it, sometimes he guesses. Swipe up or tap the goal to shoot. Resolves with your goals.
 export async function shootout() {
   if (reducedMotion.matches || document.hidden) return undefined;
   const w = innerWidth;
@@ -63,9 +75,11 @@ export async function shootout() {
   const keeper = prop(layer, '🧤', 44, goal.x, goal.y + GOAL_SIZE * .28);
   const aimLine = element(layer, 'i', 'aim', '');
   const ball = prop(layer, '⚽', 36, spot.x, spot.y);
-  const card = prop(layer, '', 16, w / 2, 26);
-  card.classList.add('hud');
-  const { quit } = gameControls(layer, { id: 'shootout', best: () => bestOf('shootout'), format: value => `${value}` }, () => {});
+  const yourCard = prop(layer, '', 16, w / 2, 26);
+  const rivalCard = prop(layer, '', 16, w / 2, 50);
+  yourCard.classList.add('hud');
+  rivalCard.classList.add('hud');
+  const { quit } = gameControls(layer, { id: 'shootout5', best: () => bestOf('shootout5'), format: value => `${value} ⚽` }, () => {});
   const hint = prop(layer, '👆', 34, spot.x + 26, spot.y + 10);
   hint.animate([
     { transform: 'translateY(0)', opacity: 0 },
@@ -84,41 +98,72 @@ export async function shootout() {
     frame = requestAnimationFrame(patrol);
   };
   frame = requestAnimationFrame(patrol);
+  const yours = [];
+  const rivals = [];
+  const show = () => {
+    const rounds = Math.max(KICKS, yours.length, rivals.length);
+    yourCard.textContent = `🙂 ${tally(yours, rounds)} ${goalsIn(yours)}`;
+    rivalCard.textContent = `🤖 ${tally(rivals, rounds)} ${goalsIn(rivals)}`;
+  };
+  const decided = () => yours.length === rivals.length && yours.length >= KICKS && goalsIn(yours) !== goalsIn(rivals);
   try {
-    let scored = false;
-    let shots = 0;
-    while (!scored) {
-      card.textContent = `⚽ ${shots}`;
+    show();
+    while (!decided()) {
       const offset = await Promise.race([nextShot(layer, spot, reach, aimLine), quit]);
       if (offset === undefined) return undefined;
       const aim = Math.min(Math.max(offset, 12 - spot.x), w - 12 - spot.x);
       const lands = spot.x + aim - goal.x;
-      shots += 1;
-      card.textContent = `⚽ ${shots}`;
       hint.remove();
+      // The keeper commits as the ball is struck: toward the shot if he reads it, otherwise a guess.
+      diving = true;
+      const guess = Math.random() < KEEPER_READS ? lands : rand(-GOAL_HALF, GOAL_HALF);
+      const diveTo = keeperX + Math.min(Math.max(guess - keeperX, -DIVE_REACH), DIVE_REACH);
+      keeper.animate([
+        { transform: `translateX(${keeperX}px) rotate(0deg)` },
+        { transform: `translateX(${diveTo}px) rotate(${Math.sign(diveTo - keeperX) * 70}deg)` }
+      ], { duration: FLIGHT_MS * .8, easing: 'ease-out', fill: 'forwards' });
       const flight = ball.animate([
         { transform: 'translate(0, 0) scale(1) rotate(0deg)' },
         { transform: `translate(${aim}px, ${reach}px) scale(.6) rotate(540deg)` }
       ], { duration: FLIGHT_MS, easing: 'ease-out', fill: 'forwards' });
       await flight.finished;
-      const saved = Math.abs(lands - keeperX) < KEEPER_REACH;
-      scored = Math.abs(lands) < GOAL_HALF && !saved;
+      const hitPost = Math.abs(Math.abs(lands) - GOAL_HALF) < POST_WIDTH;
+      const saved = !hitPost && Math.abs(lands - diveTo) < KEEPER_REACH;
+      const scored = !hitPost && !saved && Math.abs(lands) < GOAL_HALF;
+      yours.push(scored ? SCORED : MISSED);
+      show();
       if (scored) {
         particles(net, ['🎉', '✨', '⚽'], 14);
         await net.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }],
-          { duration: 300, iterations: 3 }).finished;
+          { duration: 300, iterations: 2 }).finished;
+      } else if (hitPost) {
+        particles(ball, ['💥'], 5);
+        net.animate([{ rotate: '0deg' }, { rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '0deg' }], { duration: 300 });
+        await ball.animate([
+          { transform: `translate(${aim}px, ${reach}px) scale(.6)` },
+          { transform: `translate(${aim * .7}px, ${reach * .45}px) scale(.85) rotate(-360deg)` }
+        ], { duration: 450, easing: 'ease-out', fill: 'forwards' }).finished;
       } else {
-        diving = saved;
-        if (saved) {
-          particles(keeper, ['🧤', '💥'], 6);
-          keeper.animate([{ scale: 1 }, { scale: 1.5 }, { scale: 1 }], { duration: 350 });
-        }
+        if (saved) particles(keeper, ['🧤', '💥'], 6);
         await wait(550);
-        flight.cancel();
-        diving = false;
       }
+      await wait(250);
+      rivals.push(Math.random() < RIVAL_SCORES ? SCORED : MISSED);
+      show();
+      particles(rivalCard, [rivals.at(-1)], 3);
+      await wait(400);
+      ball.getAnimations().forEach(animation => animation.cancel());
+      keeper.getAnimations().forEach(animation => animation.cancel());
+      diving = false;
     }
-    return shots;
+    const won = goalsIn(yours) > goalsIn(rivals);
+    const badge = prop(layer, won ? '🏆' : '😢', 110, w / 2, h * .45);
+    await badge.animate([
+      { transform: 'scale(0)', opacity: 0 },
+      { transform: 'scale(1.2)', opacity: 1, offset: .3 },
+      { transform: 'scale(1)', opacity: 1 }
+    ], { duration: 1200, fill: 'forwards' }).finished;
+    return goalsIn(yours);
   } finally {
     cancelAnimationFrame(frame);
     layer.remove();

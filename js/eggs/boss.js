@@ -31,6 +31,7 @@ const SLAM_REACH = 62;
 const SLAM_EVERY_MS = 8000;
 const LOOP_HEALTH = .4;
 const LOOP_TEMPO = .2;
+const WARN_MS = 380;
 const EFFECTS = ['stun', 'rapid', 'shield', 'triple', 'magnet', 'slow'];
 
 const BUFFS = {
@@ -88,6 +89,7 @@ function pick(game, options) {
 }
 
 function clearField(game) {
+  game.pending = [];
   ['shots', 'hazards', 'drops', 'beams', 'corks'].forEach(name => {
     game[name].forEach(({ node }) => node.remove());
     game[name] = [];
@@ -134,6 +136,7 @@ function fightBoss(game, foe, fullHp, tempo) {
   boss.slam = null;
   Object.assign(timers, { a: 900, b: 1800, c: 0, d: 1500, slam: SLAM_EVERY_MS });
   let shown = multiplierOf(game.combo);
+  let reached = 0;
 
   return new Promise(resolve => {
     let last = performance.now();
@@ -149,6 +152,24 @@ function fightBoss(game, foe, fullHp, tempo) {
       boss.wince = Math.max(0, boss.wince - dt);
       game.shake = Math.max(0, game.shake - dt);
       boss.clock += foeDt * (1 + phase * .45);
+      // Each new phase clears the field and announces itself before the harder attacks start.
+      if (phase > reached) {
+        reached = phase;
+        game.hazards.forEach(({ node }) => node.remove());
+        game.hazards = [];
+        game.shake = 600;
+        timers.a = 900;
+        sfx('enter');
+        game.fx(boss, ['💢', '🔥', '⚡'], 14);
+        boss.node.animate([{ scale: 1 }, { scale: 1.6 }, { scale: 1 }], { duration: 600 });
+      }
+      game.pending = game.pending.filter(shot => {
+        shot.left -= foeDt;
+        if (shot.left > 0) return true;
+        shot.fire();
+        return false;
+      });
+      boss.charging = game.pending.length > 0;
 
       if (boss.slam) {
         slam(game, foeDt);
@@ -274,6 +295,7 @@ function fightBoss(game, foe, fullHp, tempo) {
       const punch = boss.hurt / HURT_MS;
       place({ node: boss.node, x: boss.x, y: boss.y - punch * 10 }, `scale(${1 + punch * .14}) rotate(${Math.sin(boss.clock / 300) * 6 + punch * rand(-10, 10)}deg)`);
       boss.node.classList.toggle('struck', boss.hurt > 0);
+      boss.node.classList.toggle('charging', boss.charging && !boss.hurt);
       game.health.classList.toggle('struck', boss.hurt > 0);
       player.node.textContent = player.stun ? '😵‍💫' : fighter.glyph;
       player.node.classList.toggle('shielded', player.shield > 0);
@@ -333,12 +355,13 @@ export async function bossFight(devil, ammo) {
     hearts: prop(layer, '', 16, 52, 58),
     tally: prop(layer, `🏆 ${best}`, 16, w / 2, 58),
     lineup: prop(layer, '', 14, w / 2, 84),
-    boss: { node: prop(layer, '', BOSS_SIZE, 0, 0), x: w / 2, y: h * .24, hp: 1, hurt: 0, wince: 0, gloating: false, clock: 0, spin: 0, slam: null },
+    boss: { node: prop(layer, '', BOSS_SIZE, 0, 0), x: w / 2, y: h * .24, hp: 1, hurt: 0, wince: 0, charging: false, gloating: false, clock: 0, spin: 0, slam: null },
     player: { node: prop(layer, '', 44, 0, 0), x: w / 2, y: h - CONTROL_STRIP - 44, aim: w / 2, charge: 0, lives: LIVES },
     side: { node: prop(layer, '🐜', 22, 0, 0), x: w / 2 },
     timers: {},
     clock: { fire: 0, side: 0, buff: 3000 },
     shots: [],
+    pending: [],
     hazards: [],
     drops: [],
     beams: [],
@@ -371,9 +394,13 @@ export async function bossFight(devil, ammo) {
     game.spawn(game.shots, ammo[game.round % ammo.length], size, { x, y, vx, vy: -SHOT_SPEED, size, damage });
   };
   game.hazard = (text, size, body) => game.spawn(game.hazards, text, size, body);
+  // The boss glows first; the shot locks onto where you stood when the glow began.
   game.aimed = (text, size, speed) => {
     const angle = Math.atan2(player.y - boss.y, player.x - boss.x);
-    game.hazard(text, size, { x: boss.x, y: boss.y + 40, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
+    game.pending.push({
+      left: WARN_MS,
+      fire: () => game.hazard(text, size, { x: boss.x, y: boss.y + 40, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed })
+    });
   };
   game.beam = (x, width, top, warnMs) => {
     const node = element(layer, 'i', 'boss-beam', '');

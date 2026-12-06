@@ -9,7 +9,7 @@ import { shootout } from './games/shootout.js';
 import { sushiBelt } from './games/sushi.js';
 import { slalom } from './games/slalom.js';
 import { bossFight } from './boss.js';
-import { keepLowest, record } from './scores.js';
+import { keepLowest, keepHighest, record } from './scores.js';
 import { applySixteenBit } from './modes.js';
 
 const DOUBLE_TAP_MS = 400;
@@ -66,6 +66,11 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     keepLowest(id, result);
     record(id, result);
   };
+  const shootoutRun = async () => {
+    const goals = await shootout();
+    keepHighest('shootout5', goals);
+    record('shootout5', goals);
+  };
   // Each game emoji pulses on its own slow, random beat.
   [labelled('Golf'), by('kick'), by('ski'), by('sushi'), by('devil')].forEach(el => {
     el?.classList.add('has-game');
@@ -80,7 +85,7 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['cork', by('champagne'), () => corkPop(by('champagne'), emojis)],
     ['skyline', by('liberty'), () => takeover(() => skyline(by('liberty')))],
     ['golf', labelled('Golf'), () => takeover(scored('golf3', golfGame))],
-    ['shootout', by('kick'), () => takeover(scored('shootout', shootout))],
+    ['shootout', by('kick'), () => takeover(shootoutRun)],
     ['roadTrip', by('drive'), () => takeover(() => roadTrip(by('drive')))],
     ['bullRun', by('charge'), () => takeover(() => bullRun(by('charge')))],
     ['grill', by('sizzle'), () => grill(foods)],

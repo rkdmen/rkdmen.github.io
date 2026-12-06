@@ -20,6 +20,10 @@ export function keepLowest(game, result) {
   if (!best || result < best) localStorage.setItem(`best-${game}`, String(result));
 }
 
+export function keepHighest(game, result) {
+  if (result > bestOf(game)) localStorage.setItem(`best-${game}`, String(result));
+}
+
 // How often a game has been played, its running total, and its latest results, newest first.
 export function historyOf(game) {
   const saved = readJson(`history-${game}`);

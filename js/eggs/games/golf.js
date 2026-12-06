@@ -20,7 +20,13 @@ const TREE_BOUNCE = .75;
 const SPLASH_MS = 800;
 const SAND_SPRAY_MS = 70;
 const TEE_CLEARANCE = 70;
+// The white OB line sits this far inside the screen edge.
+const OB_INSET = 10;
 const PLACE_TRIES = 40;
+// Strongest wind push on a rolling ball, in px/ms²; kept low enough that rolling friction still stops the ball.
+const WIND_MAX = .00003;
+// On the green the aim line shows where the putt stops.
+const ROLL_REACH = 16 / (1 - GRASS_ROLL);
 // Strokes on a par 3, from a hole in one to par; anything over is an onion.
 const RESULTS = ['🎯', '🐦', '👌'];
 const ONION = '🧅';
@@ -51,6 +57,7 @@ function spray(layer, { x, y }, kind, count, reach) {
 // A fresh layout: tee at the bottom, green at the top, and sand, water and trees dropped where they fit between them.
 function buildCourse(layer, w, h) {
   const ground = element(layer, 'div', 'course', '');
+  Object.assign(element(ground, 'i', 'ob-line', '').style, { inset: `${OB_INSET}px` });
   const tee = { x: rand(w * .18, w * .82), y: rand(h * .82, h * .9) };
   const hole = { x: rand(w * .18, w * .82), y: rand(h * .13, h * .28) };
   const taken = [
@@ -82,12 +89,19 @@ function buildCourse(layer, w, h) {
   layer.style.setProperty('--hole-x', `${hole.x}px`);
   layer.style.setProperty('--hole-y', `${hole.y}px`);
   const flag = prop(ground, '⛳', 40, hole.x, hole.y);
-  return { ground, tee, hole, flag, bunkers, ponds, trees };
+  const gust = rand(0, Math.PI * 2);
+  const strength = rand(0, 1);
+  const wind = { x: Math.cos(gust) * strength * WIND_MAX, y: Math.sin(gust) * strength * WIND_MAX };
+  const vane = prop(ground, '🌬️', 22, 28, 58);
+  vane.classList.add('hud');
+  const arrow = element(ground, 'i', 'wind-arrow', '');
+  Object.assign(arrow.style, { width: `${12 + strength * 30}px`, transform: `translate(46px, 58px) rotate(${gust}rad)` });
+  return { ground, tee, hole, flag, bunkers, ponds, trees, wind };
 }
 
-// One hole from the tee to the cup. Resolves with the strokes it took, water penalties included.
+// One hole from the tee to the cup. Resolves with the strokes it took, water and OB penalties included.
 function playHole(layer, course, w, h, onStroke) {
-  const { tee: firstTee, hole, bunkers, ponds, trees, ground } = course;
+  const { tee: firstTee, hole, bunkers, ponds, trees, ground, wind } = course;
   const aim = element(ground, 'i', 'aim', '');
   const ballNode = element(ground, 'i', 'golf-ball', '');
   const ball = { x: firstTee.x, y: firstTee.y, vx: 0, vy: 0 };
@@ -112,7 +126,10 @@ function playHole(layer, course, w, h, onStroke) {
   listen('pointermove', event => {
     if (!drag) return;
     const { x, y } = pull(event);
-    aim.style.width = `${Math.min(Math.hypot(x, y), MAX_SPEED / SHOT_POWER)}px`;
+    const speed = Math.min(Math.hypot(x, y) * SHOT_POWER, MAX_SPEED);
+    const putting = Math.hypot(ball.x - hole.x, ball.y - hole.y) < GREEN_RADIUS;
+    aim.classList.toggle('putt', putting);
+    aim.style.width = `${putting ? speed * ROLL_REACH : speed / SHOT_POWER}px`;
     aim.style.transform = `translate(${ball.x}px, ${ball.y}px) rotate(${Math.atan2(y, x)}rad)`;
   });
   const release = event => {
@@ -144,6 +161,10 @@ function playHole(layer, course, w, h, onStroke) {
         ballNode.style.opacity = '';
       }
       if (!dryAt) {
+        if (moving()) {
+          ball.vx += wind.x * dt;
+          ball.vy += wind.y * dt;
+        }
         ball.x += ball.vx * dt;
         ball.y += ball.vy * dt;
         const inSand = bunkers.some(bunker => inside(ball, bunker));
@@ -157,14 +178,6 @@ function playHole(layer, course, w, h, onStroke) {
           spray(ground, ball, 'sand', 3, 22);
         }
         wasInSand = inSand;
-        if (ball.x < BALL_RADIUS || ball.x > w - BALL_RADIUS) {
-          ball.vx = -ball.vx;
-          ball.x = Math.min(Math.max(ball.x, BALL_RADIUS), w - BALL_RADIUS);
-        }
-        if (ball.y < BALL_RADIUS || ball.y > h - BALL_RADIUS) {
-          ball.vy = -ball.vy;
-          ball.y = Math.min(Math.max(ball.y, BALL_RADIUS), h - BALL_RADIUS);
-        }
         trees.forEach(tree => {
           const gap = Math.hypot(ball.x - tree.x, ball.y - tree.y);
           if (gap >= TREE_RADIUS + BALL_RADIUS || gap === 0) return;
@@ -179,9 +192,27 @@ function playHole(layer, course, w, h, onStroke) {
           particles(tree.node, ['🍃'], 4);
           tree.node.animate([{ rotate: '0deg' }, { rotate: '-10deg' }, { rotate: '8deg' }, { rotate: '0deg' }], { duration: 350 });
         });
-        if (ponds.some(pond => inside(ball, pond))) {
+        const out = ball.x < OB_INSET || ball.x > w - OB_INSET || ball.y < OB_INSET || ball.y > h - OB_INSET;
+        const wet = !out && ponds.some(pond => inside(ball, pond));
+        if (out || wet) {
           dryAt = now + SPLASH_MS;
           stroke();
+          ballNode.style.opacity = '0';
+          Object.assign(ball, { vx: 0, vy: 0 });
+        }
+        if (out) {
+          const x = Math.min(Math.max(ball.x, 50), w - 50);
+          const y = Math.min(Math.max(ball.y, 50), h - 50);
+          const call = prop(ground, 'OB', 34, x, y);
+          call.classList.add('hud', 'ob-call');
+          call.animate([
+            { transform: 'scale(.3)', opacity: 0 },
+            { transform: 'scale(1.2)', opacity: 1, offset: .25 },
+            { transform: 'scale(1)', opacity: 1, offset: .75 },
+            { transform: 'scale(1)', opacity: 0 }
+          ], { duration: SPLASH_MS, fill: 'forwards' }).finished.then(() => call.remove());
+        }
+        if (wet) {
           spray(ground, ball, 'water', 18, 60);
           particles(ballNode, ['💦'], 4);
           const ripple = element(ground, 'i', 'ripple', '');
@@ -189,8 +220,6 @@ function playHole(layer, course, w, h, onStroke) {
             { transform: `translate(${ball.x}px, ${ball.y}px) scale(.2)`, opacity: 1 },
             { transform: `translate(${ball.x}px, ${ball.y}px) scale(2.4)`, opacity: 0 }
           ], { duration: 700, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ripple.remove());
-          ballNode.style.opacity = '0';
-          Object.assign(ball, { vx: 0, vy: 0 });
         }
         if (!moving()) {
           ball.vx = 0;
@@ -217,7 +246,7 @@ function playHole(layer, course, w, h, onStroke) {
 }
 
 // A par 3 round: three holes on freshly laid-out courses. Drag back from anywhere and release to putt: sand slows the ball,
-// trees bounce it, water costs a stroke. Each hole ends with its result, and more than par is an onion.
+// trees bounce it, wind pushes it, water and OB cost a stroke. Each hole ends with its result, and more than par is an onion.
 // Resolves with the total strokes.
 export async function golfGame() {
   if (reducedMotion.matches || document.hidden) return undefined;

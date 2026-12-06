@@ -11,8 +11,15 @@ const GRID_SPEED = .012;
 const BURST_MS = 520;
 const HURT_MS = 200;
 const CALM = { sky: 0x0b0410, grid: 0xff3e81 };
+const STRUCK_TINT = 0xff5566;
+const CHARGING_TINT = 0xffa040;
 const RAGE = { sky: 0x2a0408, grid: 0xff5a2e };
 let three;
+
+function tintOf(punch, charging) {
+  if (punch > 0) return STRUCK_TINT;
+  return charging ? CHARGING_TINT : 0xffffff;
+}
 
 // Fetched on the first fight so visitors who never play never download it.
 async function loadThree() {
@@ -187,7 +194,7 @@ export async function createBossView(game) {
     const bossSprite = sprites.get(boss)?.sprite;
     const gloat = boss.gloating ? .8 + Math.sin(now / 90) * .25 : 0;
     bossSprite?.scale.multiplyScalar(1.5 + punch * .25 + gloat);
-    bossSprite?.material.color.setHex(punch > 0 ? 0xff5566 : 0xffffff);
+    bossSprite?.material.color.setHex(tintOf(punch, boss.charging));
     show(player, worldX(player.x), 0, 0, player.stun ? now / 90 : 0);
     show(game.side, worldX(game.side.x), 0, .6, 0);
     game.shots.forEach(shot => show(shot, worldX(shot.x), .5, worldZ(shot.y), shot.y / 30));
