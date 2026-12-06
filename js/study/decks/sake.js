@@ -63,13 +63,24 @@ export const TOPICS = [
         ]
       },
       {
-        heading: 'Special designation (Tokutei meisho-shu)',
+        heading: 'The eight premium grades',
         points: [
-          'Eight premium grades, set by polishing ratio and whether alcohol is added.',
-          'Honjozo: polished to 70% or less, a little alcohol added. Light and dry, good warm.',
-          'Ginjo: 60% or less. Daiginjo: 50% or less. Both are fermented slowly and cold for fruity aromas (ginjo-ka).',
-          'Add "Junmai" for no added alcohol: Junmai Ginjo, Junmai Daiginjo.',
-          'Tokubetsu ("special"): 60% or less, or a special method stated on the label.'
+          'Two questions set the grade: how much of the rice is polished away, and whether a little alcohol is added.',
+          'Junmai line (no added alcohol): Junmai → Tokubetsu Junmai → Junmai Ginjo → Junmai Daiginjo.',
+          'Added-alcohol line: Honjozo → Tokubetsu Honjozo → Ginjo → Daiginjo.',
+          'Polishing: Junmai has no minimum; Honjozo 70% or less; Tokubetsu and Ginjo 60% or less; Daiginjo 50% or less. Ginjo also means slow, cold fermentation for aroma.',
+          'The percentage is the rice left. Lower means more polished.'
+        ]
+      },
+      {
+        heading: 'How they taste',
+        points: [
+          'Junmai: rich, rice-forward, savory, higher acidity. Great with food and warm.',
+          'Honjozo: light, dry, clean. Easy every-day sake, good warm.',
+          'Ginjo / Junmai Ginjo: fruity and floral (apple, pear), lighter body. Best chilled.',
+          'Daiginjo / Junmai Daiginjo: the most refined and aromatic: melon, white flowers, silky. Best chilled in a wine glass.',
+          'Junmai Daiginjo vs Daiginjo: same polishing; the Junmai version is a bit fuller and rounder, the Daiginjo a bit lighter and more perfumed.',
+          'Label kanji: 純米 Junmai, 本醸造 Honjozo, 吟醸 Ginjo, 大吟醸 Daiginjo, 特別 Tokubetsu.'
         ]
       },
       {
@@ -94,7 +105,18 @@ export const TOPICS = [
       { q: 'What is ginjo-ka?', a: 'The fruity aroma (apple, melon, banana) of Ginjo sake, from slow, cold fermentation.' },
       { q: 'What does Tokubetsu mean?', a: '"Special": polished to 60% or less, or made with a special method stated on the label.' },
       { q: 'Is Daiginjo always better?', a: 'No. It is more refined and aromatic; less polished sake is often richer and better with food or warm.' },
-      { q: 'Which grade is lighter and dry, good warm, with a little added alcohol?', a: 'Honjozo.' }
+      { q: 'Which grade is lighter and dry, good warm, with a little added alcohol?', a: 'Honjozo.' },
+      { q: 'Junmai vs Daiginjo?', a: 'Junmai: no added alcohol, any polishing, rich and savory. Daiginjo: polished to 50% or less, a little alcohol added, light and very aromatic.' },
+      { q: 'Junmai vs Junmai Daiginjo?', a: 'Both have no added alcohol. Junmai Daiginjo is polished to 50% or less, so it is lighter, fruitier and more refined.' },
+      { q: 'Daiginjo vs Junmai Daiginjo?', a: 'Same polishing (50% or less). Daiginjo adds a little alcohol for a lighter, more perfumed style; Junmai Daiginjo is fuller and rounder.' },
+      { q: 'Junmai Ginjo vs Junmai Daiginjo?', a: 'Both are pure rice. Junmai Ginjo is polished to 60% or less; Junmai Daiginjo to 50% or less, so it is more delicate.' },
+      { q: 'Junmai vs Honjozo?', a: 'Junmai has no added alcohol and is richer; Honjozo adds a little alcohol and is lighter and drier.' },
+      { q: 'Order the added-alcohol grades from least to most polished.', a: 'Honjozo (70%), Tokubetsu Honjozo and Ginjo (both 60%), Daiginjo (50%).' },
+      { q: 'Order the Junmai grades from least to most polished.', a: 'Junmai (no minimum), Tokubetsu Junmai and Junmai Ginjo (both 60%), Junmai Daiginjo (50%).' },
+      { q: 'Seimai-buai 50% on a label means?', a: 'Half of each rice grain was polished away; 50% remains. That meets Daiginjo.' },
+      { q: 'Which grades are usually best chilled?', a: 'Ginjo and Daiginjo, with or without Junmai, to keep the fruity aroma.' },
+      { q: 'Which grades are good warm?', a: 'Junmai and Honjozo; warming brings out their rice flavor.' },
+      { q: 'Kanji for Junmai and Daiginjo?', a: '純米 is Junmai, 大吟醸 is Daiginjo. Together: 純米大吟醸.' }
     ]
   },
   {
