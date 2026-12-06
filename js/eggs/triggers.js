@@ -108,6 +108,7 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['blackHole', by('earth'), () => takeover(() => blackHole(by('earth'), rowItems().filter(el => el !== by('earth'))))],
     ['night', labelled('Moon'), () => takeover(() => nightMode(labelled('Moon')))],
     ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],
+    ['study', by('matrix'), () => location.assign('./study/')],
     ['tipsy', by('wine'), () => pageMode('tipsy', 5000)],
     ['caffeine', by('steam'), caffeine],
     ['flyover', by('fly'), () => flyover(foodRow().map(el => el.textContent).join(''))],
