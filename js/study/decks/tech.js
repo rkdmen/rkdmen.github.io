@@ -83,7 +83,17 @@ export const TOPICS = [
       { q: 'What are the Core Web Vitals?', a: 'LCP: largest content shown under 2.5s. INP: response to input under 200ms. CLS: layout shift under 0.1.' },
       { q: 'How do you prevent XSS?', a: 'Escape or encode output, never put user input into innerHTML, sanitize rich text, and add a CSP.' },
       { q: 'What is CORS?', a: 'A browser rule blocking cross-origin reads unless the server sends Access-Control-Allow-Origin. Preflight OPTIONS checks non-simple requests.' },
-      { q: 'SSR vs CSR vs SSG?', a: 'SSR renders HTML per request (fresh, SEO). CSR renders in the browser (app-like, slower first paint). SSG renders at build time (fastest, static).' }
+      { q: 'SSR vs CSR vs SSG?', a: 'SSR renders HTML per request (fresh, SEO). CSR renders in the browser (app-like, slower first paint). SSG renders at build time (fastest, static).' },
+      { q: 'How is CSS specificity compared?', a: 'Count ids, then classes/attributes/pseudo-classes, then elements, and compare left to right. Inline styles beat all of them; !important overrides normal rules.' },
+      { q: 'What does box-sizing: border-box change?', a: 'width and height include padding and border, so adding padding no longer widens the box. The default content-box sizes only the content.' },
+      { q: 'What is hydration?', a: 'React attaches state and event handlers to server-rendered HTML so it becomes interactive. If the client render differs from the server HTML, you get a hydration mismatch.' },
+      { q: 'How does React reconciliation work?', a: 'React compares the new element tree with the previous one. A different element type replaces the subtree; the same type updates props in place; keys match list items.' },
+      { q: 'useRef vs useState?', a: 'Setting state triggers a re-render. A ref holds a mutable value or DOM node that persists across renders without re-rendering.' },
+      { q: 'What is event delegation?', a: 'One listener on a parent handles events from its children using event.target. It works because most events bubble up the DOM.' },
+      { q: 'Why use a <button> instead of a clickable <div>?', a: 'A button is focusable, fires on Enter and Space, and is announced as a button by screen readers. A div needs tabindex, key handlers and a role to match.' },
+      { q: 'How do you prevent CSRF?', a: 'Use SameSite cookies and require a CSRF token or custom header on state-changing requests. Never change state on GET.' },
+      { q: '== vs ===?', a: '=== compares value and type with no conversion. == converts types first, so 0 == "" is true. Use ===.' },
+      { q: 'How does the prototype chain work?', a: 'If a property is not on an object, JS looks on its prototype, then that prototype’s prototype, until null. class methods live on the prototype.' }
     ]
   },
   {
@@ -108,7 +118,8 @@ export const TOPICS = [
           'ACID: atomic, consistent, isolated, durable.',
           'Isolation levels trade anomalies (dirty read, non-repeatable read, phantom) for speed.',
           'N+1: one query for the list plus one per item; fix with a join or batch load.',
-          'Check the plan with EXPLAIN before adding indexes.'
+          'Check the plan with EXPLAIN before adding indexes.',
+          'Change schemas with expand and contract: add, backfill, switch reads, then drop the old column.'
         ]
       },
       {
@@ -165,7 +176,18 @@ export const TOPICS = [
       { q: 'How does a token bucket rate limiter work?', a: 'Tokens refill at a fixed rate up to a max. Each request takes one; with none left it is rejected (429). Allows short bursts.' },
       { q: 'Two users update the same row. How do you avoid a lost update?', a: 'Pessimistic: lock the row (SELECT … FOR UPDATE). Optimistic: a version column; update WHERE version = old and retry if 0 rows change.' },
       { q: 'REST vs GraphQL?', a: 'REST: simple, cacheable, one endpoint per resource. GraphQL: client picks fields in one request, avoids over-fetching, harder to cache and rate limit.' },
-      { q: 'Authentication vs authorization?', a: 'Authentication proves identity (login). Authorization checks permissions (can this user delete this post).' }
+      { q: 'Authentication vs authorization?', a: 'Authentication proves identity (login). Authorization checks permissions (can this user delete this post).' },
+      { q: 'How does an idempotency key work?', a: 'The client sends a unique key with a POST. The server stores the key with the result and returns that result on a retry instead of doing the work twice.' },
+      { q: '400 vs 409 vs 422 vs 429?', a: '400: malformed request. 409: conflicts with current state (duplicate, version mismatch). 422: well-formed but fails validation. 429: too many requests.' },
+      { q: '502 vs 503 vs 504?', a: '502: a gateway got a bad response from upstream. 503: the service is unavailable (down or overloaded). 504: the gateway timed out waiting for upstream.' },
+      { q: 'Name the SQL isolation levels.', a: 'Read uncommitted allows dirty reads. Read committed prevents them. Repeatable read also prevents non-repeatable reads. Serializable prevents phantoms and behaves as if transactions ran one at a time.' },
+      { q: 'An index on (a, b). Does WHERE b = 1 use it well?', a: 'Usually not. A composite index works left to right, so it helps filters on a, or a and b, but not b alone.' },
+      { q: 'Why use a connection pool?', a: 'Opening a DB connection is slow and the DB allows only so many. A pool reuses a fixed set of open connections and queues requests when all are busy.' },
+      { q: 'Why add jitter to exponential backoff?', a: 'Backoff doubles the wait after each failure. Jitter randomizes it so clients don’t all retry at the same moment and overload the service again.' },
+      { q: 'What is a dead-letter queue?', a: 'Where a message goes after failing a set number of retries. It keeps one bad message from blocking the queue and saves it for inspection or replay.' },
+      { q: 'What problem does the outbox pattern solve?', a: 'A DB write and a message publish can’t share one transaction. Write the event to an outbox table in the same transaction; a relay publishes it afterward.' },
+      { q: 'How do you change a schema with zero downtime?', a: 'Expand and contract: add the new column, write to both, backfill, switch reads, then drop the old column in a later deploy.' },
+      { q: 'OAuth 2.0 vs OpenID Connect?', a: 'OAuth 2.0 gives an app an access token to call an API on the user’s behalf. OpenID Connect adds an ID token that says who the user is, for login.' }
     ]
   },
   {
@@ -240,7 +262,19 @@ export const TOPICS = [
       { q: 'Design a URL shortener: key points?', a: 'Generate a short base62 id, store id → URL in a key-value DB, cache popular ids, use 302 if you need click analytics.' },
       { q: 'News feed: fan-out on write or read?', a: 'Write: push posts into followers’ feeds (fast reads). Read: pull at view time. Hybrid: write for most users, read for accounts with millions of followers.' },
       { q: 'Chat app: how do messages reach users in real time?', a: 'Clients keep a WebSocket to a gateway; the server stores the message, then routes it to the recipient’s gateway via pub/sub.' },
-      { q: 'Where do you cache?', a: 'Browser, CDN, API gateway, app (in-memory), shared cache (Redis), DB buffer. Cache closest to the user that keeps data fresh enough.' }
+      { q: 'Where do you cache?', a: 'Browser, CDN, API gateway, app (in-memory), shared cache (Redis), DB buffer. Cache closest to the user that keeps data fresh enough.' },
+      { q: 'Common load balancing algorithms?', a: 'Round robin rotates through servers. Least connections picks the least busy one. IP or consistent hashing keeps a client on the same server.' },
+      { q: 'How do you pick a shard key?', a: 'High cardinality, spreads reads and writes evenly, and keeps common queries on one shard. Avoid keys like date or a celebrity user id that create hot spots.' },
+      { q: 'A user saves a profile and then sees old data. Why, and the fix?', a: 'The read hit a lagging replica. Read the user’s own data from the leader for a short window after a write, or wait for a replica that has caught up.' },
+      { q: 'Write-through vs write-back vs write-around?', a: 'Write-through writes cache and DB together (consistent, slower writes). Write-back writes the cache and flushes later (fast, can lose data). Write-around writes only the DB; the cache fills on read.' },
+      { q: 'How do you keep a cache fresh?', a: 'Delete the key when the data changes, and set a TTL as a safety net. For data owned by another service, invalidate from its change events.' },
+      { q: 'What does a CDN do?', a: 'Caches content on edge servers near users, cutting latency and origin load. Use long cache headers with hashed file names, and purge or version on change.' },
+      { q: 'What is back-pressure?', a: 'A slow consumer makes producers slow down instead of being flooded. Done with bounded queues, rejecting with 429 or 503, or letting consumers pull.' },
+      { q: 'Message queue vs event stream?', a: 'Queue (SQS, RabbitMQ): a message is removed once processed; good for jobs. Stream (Kafka): an ordered log kept for a retention period that many consumers read and replay at their own offsets.' },
+      { q: 'How does Kafka keep events in order?', a: 'Order holds only within a partition. Use the entity id as the message key so all its events go to the same partition.' },
+      { q: 'Is exactly-once delivery possible?', a: 'Not across a network in general. Use at-least-once delivery plus idempotent consumers or dedupe by message id to get exactly-once effects.' },
+      { q: '100M new records a month at 500 bytes each. Storage per year?', a: '100M × 500 B = 50 GB a month, about 600 GB a year. Multiply by the replica count, often 3.' },
+      { q: 'Design a rate limiter: key points?', a: 'Pick an algorithm (token bucket or sliding window) and a key (user, IP, API key). Keep counters in Redis with atomic updates, return 429 with Retry-After, and decide whether to fail open or closed.' }
     ]
   },
   {
@@ -309,7 +343,19 @@ export const TOPICS = [
       { q: 'When can you use binary search?', a: 'When the data is sorted or the condition is monotonic (false…false, true…true). O(log n).' },
       { q: 'When does a sliding window fit?', a: 'Longest or shortest contiguous subarray or substring meeting a condition. Grow the right edge, shrink the left when the condition breaks. O(n).' },
       { q: 'What is a heap good for?', a: 'Getting the min or max repeatedly: top-k, merging sorted lists, scheduling, Dijkstra.' },
-      { q: 'When is dynamic programming the right tool?', a: 'When the problem has overlapping subproblems and optimal substructure: climbing stairs, coin change, longest common subsequence.' }
+      { q: 'When is dynamic programming the right tool?', a: 'When the problem has overlapping subproblems and optimal substructure: climbing stairs, coin change, longest common subsequence.' },
+      { q: 'How do you answer a prioritization question?', a: 'Show how you weighed impact, urgency and effort, agreed on priorities with stakeholders, and said what you deferred and why.' },
+      { q: 'What if you disagree with your manager?', a: 'Raise it privately with data and hear their reasons. Once the decision is made, commit to it fully.' },
+      { q: 'How do you answer a tight-deadline question?', a: 'Explain how you cut scope to the must-haves, flagged the risk early, and delivered. Mention what you followed up on afterward.' },
+      { q: 'How do you handle unclear requirements?', a: 'Ask clarifying questions, write down your assumptions, ship a small version for feedback, and adjust.' },
+      { q: 'How do you answer "Why this company?"', a: 'Name something specific about the product, team or problem, connect it to your experience, and say what you want to build there.' },
+      { q: 'How do hash tables handle collisions?', a: 'Chaining keeps colliding keys in a list per bucket. Open addressing probes for the next free slot. Both resize when the load factor gets high.' },
+      { q: 'Stack vs heap memory?', a: 'The stack holds function frames and local values, freed automatically on return; fast but small. The heap holds dynamically allocated objects, freed by the GC or manually.' },
+      { q: 'Process vs thread?', a: 'A process has its own memory space. Threads run inside a process and share its memory, so they are cheaper to create but need locks around shared data.' },
+      { q: 'What causes a deadlock?', a: 'Four conditions at once: mutual exclusion, hold and wait, no preemption, circular wait. Prevent it by always taking locks in the same order or using lock timeouts.' },
+      { q: 'Two sum in O(n)?', a: 'Walk the array with a hash map of value → index. For each number, check whether target − number is already in the map.' },
+      { q: 'How do you detect a cycle in a linked list?', a: 'Floyd’s algorithm: a slow pointer moves one step, a fast pointer two. They meet only if there is a cycle. O(n) time, O(1) space.' },
+      { q: 'When do two pointers fit?', a: 'Sorted arrays (pair sums, removing duplicates) or scanning from both ends (palindromes, container with most water). Often turns O(n²) into O(n).' }
     ]
   }
 ];

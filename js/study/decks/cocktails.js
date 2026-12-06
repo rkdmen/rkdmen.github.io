@@ -33,6 +33,16 @@ export const TOPICS = [
           'A jigger measures; a standard pour is about 45–60 ml (1.5–2 oz).',
           'Glasses: coupe or martini (up), rocks (on ice), highball/Collins (tall, with soda).'
         ]
+      },
+      {
+        heading: 'Garnish and ice',
+        points: [
+          'Express a peel: squeeze a citrus peel, skin side down, over the drink to spray its oils, then rub the rim.',
+          'A garnish is mostly aroma, and aroma drives much of the taste.',
+          'Large cubes melt slowly: best for spirits on the rocks.',
+          'Crushed ice chills and dilutes fast: juleps, swizzles and tiki drinks.',
+          'Strain over fresh ice; shaker ice is broken and half melted.'
+        ]
       }
     ],
     cards: [
@@ -42,7 +52,15 @@ export const TOPICS = [
       { q: 'What is simple syrup?', a: 'Sugar dissolved in water, 1:1.' },
       { q: 'What is a dry shake?', a: 'Shaking without ice to whip egg white into foam.' },
       { q: 'Reposado means?', a: 'Tequila aged 2–12 months in oak.' },
-      { q: 'What is Angostura?', a: 'The most common aromatic bitters, used in dashes.' }
+      { q: 'What is Angostura?', a: 'The most common aromatic bitters, used in dashes.' },
+      { q: 'Blanco vs añejo tequila?', a: 'Blanco is unaged; añejo is aged 1–3 years in oak.' },
+      { q: 'What does "build" a drink mean?', a: 'Pour the ingredients straight into the serving glass, as for a Gin & Tonic.' },
+      { q: 'How do you express a citrus peel?', a: 'Squeeze the peel skin side down over the drink to spray its oils, then rub the rim.' },
+      { q: 'Why express a peel?', a: 'The oils add a fresh citrus aroma, and aroma drives much of the taste.' },
+      { q: 'Why use one large ice cube?', a: 'It melts slowly, so the drink stays cold without watering down fast.' },
+      { q: 'When do you use crushed ice?', a: 'For drinks meant to be very cold and diluted, like juleps, swizzles and tiki drinks.' },
+      { q: 'Why strain over fresh ice?', a: 'Shaker ice is broken and half melted, so it waters the drink down fast.' },
+      { q: 'How much does ice dilute a drink?', a: 'About 20–30% water, which is part of the recipe.' }
     ]
   },
   {
@@ -77,6 +95,16 @@ export const TOPICS = [
           'Aperol Spritz: Prosecco, Aperol, soda (3-2-1).',
           'Espresso Martini: vodka, coffee liqueur, fresh espresso, shaken hard for foam.'
         ]
+      },
+      {
+        heading: 'More classics',
+        points: [
+          'Sazerac: rye (or Cognac), sugar, Peychaud’s bitters, an absinthe-rinsed glass, lemon peel. New Orleans.',
+          'Mai Tai: aged rum, lime, orange curaçao, orgeat (almond syrup). Crushed ice, mint.',
+          'Bloody Mary: vodka, tomato juice, lemon, Worcestershire, hot sauce, celery salt and pepper.',
+          'Piña Colada: rum, pineapple juice, cream of coconut. Puerto Rico.',
+          'White Russian: vodka, coffee liqueur, cream. Without cream it is a Black Russian.'
+        ]
       }
     ],
     cards: [
@@ -88,7 +116,13 @@ export const TOPICS = [
       { q: 'What is in a Daiquiri?', a: 'White rum, lime juice and simple syrup.' },
       { q: 'What is in a Margarita?', a: 'Tequila, lime and orange liqueur.' },
       { q: 'What is in a Moscow Mule?', a: 'Vodka, lime and ginger beer.' },
-      { q: 'Aperol Spritz ratio?', a: '3 Prosecco, 2 Aperol, 1 soda.' }
+      { q: 'Aperol Spritz ratio?', a: '3 Prosecco, 2 Aperol, 1 soda.' },
+      { q: 'What is in a Sazerac?', a: 'Rye, sugar and Peychaud’s bitters in an absinthe-rinsed glass, with a lemon peel.' },
+      { q: 'What is in a Mai Tai?', a: 'Aged rum, lime, orange curaçao and orgeat, over crushed ice.' },
+      { q: 'What is orgeat?', a: 'An almond syrup, often with orange flower water. Key to the Mai Tai.' },
+      { q: 'What is in a Bloody Mary?', a: 'Vodka, tomato juice, lemon, Worcestershire, hot sauce, celery salt and pepper.' },
+      { q: 'What is in a Piña Colada?', a: 'Rum, pineapple juice and cream of coconut.' },
+      { q: 'White Russian vs Black Russian?', a: 'Both are vodka and coffee liqueur; the White Russian adds cream.' }
     ]
   },
   {
@@ -113,6 +147,16 @@ export const TOPICS = [
           'Amari: bitter herbal liqueurs such as Campari, Aperol, Fernet.',
           'Use fresh citrus; bottled juice tastes flat.'
         ]
+      },
+      {
+        heading: 'Gin sours and equal parts',
+        points: [
+          'Gimlet: gin, lime, sugar (or lime cordial). A Daiquiri with gin.',
+          'Tom Collins: gin, lemon, sugar, topped with soda, tall over ice.',
+          'French 75: gin, lemon, sugar, topped with Champagne.',
+          'Last Word: gin, green Chartreuse, maraschino liqueur, lime, equal parts.',
+          'Paper Plane: bourbon, Aperol, Amaro Nonino, lemon, equal parts. A modern classic.'
+        ]
       }
     ],
     cards: [
@@ -121,7 +165,16 @@ export const TOPICS = [
       { q: 'Negroni with soda instead of gin?', a: 'Americano.' },
       { q: 'What is vermouth?', a: 'An aromatized fortified wine. Keep it in the fridge once opened.' },
       { q: 'What turns a sour into a Collins?', a: 'Topping it with soda water and serving it tall over ice.' },
-      { q: 'Name two orange liqueurs.', a: 'Cointreau and Grand Marnier (triple sec in general).' }
+      { q: 'Name two orange liqueurs.', a: 'Cointreau and Grand Marnier (triple sec in general).' },
+      { q: 'Daiquiri with gin instead of rum?', a: 'Gimlet.' },
+      { q: 'What is in a Tom Collins?', a: 'Gin, lemon, sugar and soda, served tall over ice.' },
+      { q: 'Gin sour topped with Champagne?', a: 'French 75.' },
+      { q: 'What is in a Last Word?', a: 'Gin, green Chartreuse, maraschino liqueur and lime, equal parts.' },
+      { q: 'What is in a Paper Plane?', a: 'Bourbon, Aperol, Amaro Nonino and lemon, equal parts.' },
+      { q: 'What do the Last Word and Paper Plane share?', a: 'Both are four ingredients in equal parts, shaken and served up.' },
+      { q: 'What is Campari?', a: 'A bitter red Italian liqueur (an amaro), the bitter part of a Negroni.' },
+      { q: 'Why use fresh citrus?', a: 'Bottled juice tastes flat and dull.' },
+      { q: 'Sweet vs dry vermouth?', a: 'Sweet (red) goes in a Manhattan or Negroni; dry (white) goes in a Martini.' }
     ]
   }
 ];

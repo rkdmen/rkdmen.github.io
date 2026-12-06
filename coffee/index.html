@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)" />
   <meta name="description" content="Coffee beans, brewing and espresso drinks with flashcards." />
   <meta property="og:title" content="Coffee · KMJ" />
-  <meta property="og:description" content="Coffee notes and flashcards." />
+  <meta property="og:description" content="Coffee beans, brewing and espresso drinks with flashcards." />
   <title>Coffee · KMJ</title>
   <link rel="icon" href="../assets/favicon.ico" />
   <link rel="stylesheet" href="../styles/study.css" />
@@ -16,32 +16,10 @@
   <script src="https://js.sentry-cdn.com/99a8b7e6470f4fc6b6be215c0af3a5d6.min.js" crossorigin="anonymous"></script>
   <script type="module">
     import { studyPage } from '../js/study/app.js';
-    import { TOPICS } from '../js/study/coffee.js';
+    import { TOPICS } from '../js/study/decks/coffee.js';
 
-    studyPage(TOPICS);
+    studyPage({ deck: 'coffee', icon: '☕', name: 'Coffee', topics: TOPICS });
   </script>
 </head>
-<body>
-  <main class="study">
-    <header>
-      <a class="home" href="../" aria-label="Home">←</a>
-      <h1>☕ Coffee</h1>
-    </header>
-    <nav class="topics" aria-label="Topics"></nav>
-    <section class="guide" aria-labelledby="guide-title">
-      <h2 id="guide-title">Guide</h2>
-      <div class="guide-body"></div>
-    </section>
-    <section class="cards" aria-labelledby="cards-title">
-      <h2 id="cards-title">Flashcards</h2>
-      <button class="card" type="button" aria-live="polite"></button>
-      <div class="card-controls">
-        <button type="button" class="prev" aria-label="Previous card">←</button>
-        <span class="count"></span>
-        <button type="button" class="next" aria-label="Next card">→</button>
-        <button type="button" class="shuffle" aria-label="Shuffle">🔀</button>
-      </div>
-    </section>
-  </main>
-</body>
+<body></body>
 </html>

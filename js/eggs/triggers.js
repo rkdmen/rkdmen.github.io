@@ -108,6 +108,7 @@ export function wireEggs({ emojis, title, takeover, isBusy }) {
     ['coffee', by('steam'), () => location.assign('./coffee/')],
     ['whiskey', labelled('Whiskey'), () => location.assign('./whiskey/')],
     ['cocktails', labelled('Cocktail'), () => location.assign('./cocktails/')],
+    ['sake', labelled('Sake'), () => location.assign('./sake/')],
     ['sky', by('fly'), arcade('✈️', skyShooter, keepHighest, SKY_SCORE)],
     ['heartbeat', by('heart'), () => { pageMode('heartbeat', 4000); heartShower(emojis); }],
     ['reshuffle', by('shuffle'), () => takeover(() => reshuffle(movable()))],

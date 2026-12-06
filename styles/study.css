@@ -28,3 +28,14 @@ details li{margin:4px 0}
 .card-controls button{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer}
 .count{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;opacity:.7}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.progress{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}
+.meter{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#2fb36b;transition:width .3s}
+.known{opacity:.7;font-variant-numeric:tabular-nums}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.rate button,.reset{padding:12px;border:1px solid var(--line);border-radius:12px;background:none;font-weight:600;cursor:pointer}
+.got-it{border-color:#2fb36b!important;color:#2fb36b}
+.reset{display:block;width:100%;margin-top:10px}
+.reset[hidden]{display:none}
+button:disabled{opacity:.35;cursor:default}
+.card:disabled{opacity:1}

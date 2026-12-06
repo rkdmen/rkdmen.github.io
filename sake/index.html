@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0e13" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Sake basics, grades, styles and serving with flashcards." />
+  <meta property="og:title" content="Sake · KMJ" />
+  <meta property="og:description" content="Sake basics, grades, styles and serving with flashcards." />
+  <title>Sake · KMJ</title>
+  <link rel="icon" href="../assets/favicon.ico" />
+  <link rel="stylesheet" href="../styles/study.css" />
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-JS8ZFKP3ZF"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-JS8ZFKP3ZF");</script>
+  <script src="https://js.sentry-cdn.com/99a8b7e6470f4fc6b6be215c0af3a5d6.min.js" crossorigin="anonymous"></script>
+  <script type="module">
+    import { studyPage } from '../js/study/app.js';
+    import { TOPICS } from '../js/study/decks/sake.js';
+
+    studyPage({ deck: 'sake', icon: '🍶', name: 'Sake', topics: TOPICS });
+  </script>
+</head>
+<body></body>
+</html>
