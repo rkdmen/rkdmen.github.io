@@ -14,9 +14,16 @@ import { applySixteenBit } from './modes.js';
 
 const DOUBLE_TAP_MS = 400;
 
+// Listens on the document: an emoji gliding away is hidden, so a second tap lands on the empty slot behind it.
 function onDoubleTap(el, run) {
+  if (!el) return;
   let last = -DOUBLE_TAP_MS;
-  el?.addEventListener('click', () => {
+  const isOnSlot = event => {
+    const slot = el.getBoundingClientRect();
+    return event.clientX >= slot.left && event.clientX <= slot.right && event.clientY >= slot.top && event.clientY <= slot.bottom;
+  };
+  document.addEventListener('click', event => {
+    if (event.target.closest('.party-stage') || (event.target !== el && !isOnSlot(event))) return;
     const now = performance.now();
     const isSecond = now - last < DOUBLE_TAP_MS;
     last = isSecond ? -DOUBLE_TAP_MS : now;

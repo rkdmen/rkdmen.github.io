@@ -24,6 +24,10 @@ export function stage() {
   layer.className = 'party-stage';
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
+  // In-app browsers (Instagram, Threads) drag their sheet down on a swipe unless the touch is cancelled.
+  layer.addEventListener('touchmove', event => {
+    if (!event.target.closest('.game-history')) event.preventDefault();
+  }, { passive: false });
   return layer;
 }
 

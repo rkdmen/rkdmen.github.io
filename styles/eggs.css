@@ -13,6 +13,7 @@ html.night{background:#0a1030;color:#e8ecff;transition:background .6s}
 .night-star{color:#fff6db;animation:night-twinkle 1.2s ease-in-out infinite alternate}
 @keyframes night-twinkle{from{opacity:.15}to{opacity:1}}
 .cork{position:absolute;left:-5px;top:-7px;width:10px;height:14px;border-radius:3px 3px 4px 4px;background:linear-gradient(#d9a868,#a8743a);will-change:transform}
+:root:has(.fairway),:root:has(.fairway) body{overflow:hidden;overscroll-behavior:none}
 .fairway{pointer-events:auto;touch-action:none;cursor:crosshair;background:rgba(58,140,66,.94)}
 .golf-ball{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.5);will-change:transform}
 .aim{position:absolute;left:0;top:-2px;width:0;height:4px;border-radius:2px;background:rgba(255,255,255,.75);transform-origin:0 50%;pointer-events:none}
@@ -89,10 +90,6 @@ html.sixteen-bit .boss-canvas{image-rendering:pixelated}
 .grain.sand{background:#e9d49a;box-shadow:0 0 0 1px rgba(150,120,60,.5)}
 .grain.water{background:#bfe6ff;box-shadow:0 0 0 1px rgba(40,110,190,.5)}
 .aim.putt{height:0;border-top:3px dashed rgba(255,255,255,.9);background:none}
-.wind-arrow{position:absolute;left:0;top:-2px;height:4px;border-radius:2px;background:#fff;transform-origin:0 50%;box-shadow:0 1px 2px rgba(0,0,0,.4)}
-.wind-arrow::after{content:"";position:absolute;right:-6px;top:-4px;border:6px solid transparent;border-left-color:#fff;border-right:0}
-.ob-line{position:absolute;border:2px dashed rgba(255,255,255,.7);pointer-events:none}
-.ob-call{color:#fff;font-weight:900;font-family:system-ui,sans-serif;text-shadow:0 2px 0 #c0152f,0 0 8px rgba(0,0,0,.5)}
 .ripple{position:absolute;left:-24px;top:-16px;width:48px;height:32px;border:3px solid rgba(255,255,255,.85);border-radius:50%;pointer-events:none}
 html.sixteen-bit .fairway .egg-prop{color:transparent;background:var(--sprite) center/contain no-repeat;image-rendering:pixelated;width:1.15em;height:1.15em;text-shadow:none;filter:none}
 html.sixteen-bit .fairway .egg-prop.hud,html.sixteen-bit .fairway .egg-prop.scorecard{color:#fff;background:none;width:auto;height:auto;font-family:ui-monospace,Menlo,monospace;font-weight:700;text-shadow:2px 2px 0 #000}
