@@ -241,7 +241,7 @@ export const behaviors = {
   },
   censor: (el, ctx) => (ctx.clicked ? pageMode('censoring', 1500) : blurSelf(el)),
   cheers: (el, ctx) => toast(ctx.drinks, el),
-  wine: (el, ctx) => toast(ctx.drinks, el),
+  wine: (el, ctx) => (ctx.clicked ? pageMode('tipsy', 5000) : toast(ctx.drinks, el)),
   sway: (el, ctx) => toast(ctx.drinks, el),
   apple: el => morph(el, '🍎', 1100),
   bleed: (el, ctx) => {

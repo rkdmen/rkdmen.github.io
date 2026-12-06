@@ -114,36 +114,6 @@ export async function roadTrip(car) {
   }
 }
 
-// A big plane crosses the screen towing a banner of emojis.
-export async function flyover(banner) {
-  if (reducedMotion.matches || document.hidden) return;
-  const w = innerWidth;
-  const layer = stage();
-  const tow = document.createElement('div');
-  tow.className = 'flyover';
-  tow.style.top = `${innerHeight * .42}px`;
-  const flag = document.createElement('span');
-  flag.className = 'flyover-banner';
-  flag.textContent = banner;
-  const rope = document.createElement('i');
-  rope.className = 'flyover-rope';
-  const plane = document.createElement('span');
-  plane.className = 'flyover-plane';
-  plane.textContent = '✈️';
-  tow.append(flag, rope, plane);
-  layer.append(tow);
-  try {
-    const length = tow.getBoundingClientRect().width;
-    await tow.animate([
-      { transform: `translate(${-length}px, 20px)` },
-      { transform: `translate(${(w - length) / 2}px, -20px)` },
-      { transform: `translate(${w}px, 10px)` }
-    ], { duration: 5200, easing: 'linear', fill: 'both' }).finished;
-  } finally {
-    layer.remove();
-  }
-}
-
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CHART_POINTS = 28;
 const CHART_MS = 4200;

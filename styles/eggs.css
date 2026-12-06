@@ -28,11 +28,7 @@ html.heartbeat .page{animation:heartbeat .8s ease-in-out infinite;transform-orig
 @keyframes heartbeat{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.035)}24%{transform:scale(1)}32%{transform:scale(1.025)}}
 .road{position:absolute;left:0;right:0;bottom:0;height:44px;background:#3a3d42 repeating-linear-gradient(90deg,#f2d24b 0 26px,transparent 26px 52px) 0 50%/52px 4px repeat-x;animation:road-roll .35s linear infinite}
 @keyframes road-roll{to{background-position:52px 50%}}
-.flyover{position:absolute;left:0;display:flex;align-items:center;white-space:nowrap}
-.flyover-banner{padding:4px 10px;border:2px solid #cd2e3a;border-radius:4px;background:#fff;font-size:22px;line-height:1.3;animation:banner-flap .5s ease-in-out infinite alternate;transform-origin:100% 50%}
 @keyframes banner-flap{from{transform:rotate(-2deg) skewY(-2deg)}to{transform:rotate(2deg) skewY(2deg)}}
-.flyover-rope{width:38px;height:2px;background:#8a8f98}
-.flyover-plane{font-size:64px;line-height:1;transform:rotate(45deg)}
 .ticker{position:absolute;inset:0;width:100%;height:100%}
 .ticker polyline{fill:none;stroke:#2fbf71;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
 html.melting .emoji{animation:melt 4s ease-in-out;transform-origin:50% 0}
@@ -115,6 +111,30 @@ html.sixteen-bit .fairway.boss-arena .boss-pick small{font-family:ui-monospace,M
 @keyframes game-pulse{0%{scale:.8;opacity:0}6%{opacity:.4}22%,100%{scale:1.3;opacity:0}}
 @media(prefers-reduced-motion:reduce){.emoji.has-game::after{animation:none}}
 .jump-scare{filter:grayscale(.3) contrast(1.5) drop-shadow(0 0 30px #ff0000)}
+.sky-war{cursor:default;background-color:#2f7fd0}
+.sky-nyc{background:linear-gradient(90deg,#2f5f8f 0 8%,#d8d0bc 8% 9%,transparent 9%),repeating-linear-gradient(90deg,transparent 0 86px,#2c3036 86px 100px,transparent 100px 109px) 0 0/100% 100%,repeating-linear-gradient(90deg,transparent 0 92px,rgba(255,214,70,.7) 92px 94px,transparent 94px 109px) 0 var(--scroll,0)/100% 24px,repeating-linear-gradient(transparent 0 104px,#2c3036 104px 118px,#eee 118px 120px,#2c3036 120px 122px) 0 var(--scroll,0)/100% 122px,linear-gradient(transparent 0 62%,#5c9b4d 62% 63%,#4f8f45 63% 95%,#5c9b4d 95% 96%,transparent 96%) 0 var(--scroll,0)/100% 1100px,repeating-linear-gradient(90deg,#9aa0a8 0 30px,#b4a491 30px 52px,#8c97a4 52px 79px,#a89c8e 79px 109px) 0 0/100% 100%,repeating-linear-gradient(#8a909a 0 50px,#a3958a 50px 122px) 0 var(--scroll,0)/100% 244px;background-blend-mode:normal,normal,normal,normal,normal,multiply,normal}
+.sky-seoul{background:linear-gradient(transparent 0 40%,#e4dcc4 40% 41%,#3a7fc2 41% 62%,#e4dcc4 62% 63%,transparent 63%) 0 var(--scroll,0)/100% 760px,radial-gradient(circle at 18% 20%,#3f6234 0 70px,#4b7340 71px 95px,transparent 96px) 0 var(--scroll,0)/100% 760px,radial-gradient(circle at 85% 82%,#3f6234 0 60px,#4b7340 61px 85px,transparent 86px) 0 var(--scroll,0)/100% 760px,repeating-linear-gradient(90deg,transparent 0 120px,#b9b2a0 120px 126px) 0 0/100% 100%,repeating-linear-gradient(#7fa064 0 60px,#86a86a 60px 120px,#b9b2a0 120px 126px) 0 var(--scroll,0)/100% 126px}
+.sky-mix{background:radial-gradient(ellipse 20px 3px at 25% 30%,rgba(255,255,255,.55) 98%,transparent),radial-gradient(ellipse 16px 3px at 70% 65%,rgba(255,255,255,.45) 98%,transparent),radial-gradient(ellipse 22px 3px at 45% 90%,rgba(255,255,255,.5) 98%,transparent) 0 var(--scroll,0)/100% 180px,linear-gradient(90deg,#d9c48c 0 10%,#7fbf9a 10% 12%,transparent 12%) 0 var(--scroll,0)/100% 900px,linear-gradient(90deg,rgba(0,20,60,.25),transparent 25% 75%,rgba(0,20,60,.25)),repeating-linear-gradient(#1f6fb8 0 40px,#2477c2 40px 80px) 0 var(--scroll,0)/100% 80px}
+.sky-progress{position:absolute;left:20%;right:20%;top:12px;z-index:2;height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden;pointer-events:none}
+.sky-progress i{display:block;height:100%;background:#7fd4ff;transition:width .2s}
+.sky-progress.boss{height:9px;top:11px}
+.sky-progress.boss i{background:linear-gradient(90deg,#ff3b3b,#ffb03b)}
+.sky-plane{position:absolute;left:0;top:0;translate:-50% -50%;pointer-events:none;filter:drop-shadow(12px 20px 2px rgba(0,0,0,.28));will-change:transform}
+.sky-plane svg{display:block;width:100%;height:100%;fill:currentColor}
+.sky-plane.shielded{border-radius:50%;box-shadow:0 0 0 4px rgba(120,220,255,.55),0 0 16px 6px rgba(120,220,255,.45)}
+.sky-fire{position:absolute;top:30%;font-size:28px;translate:-50% -50%;rotate:180deg;animation:sky-flicker .2s steps(2) infinite}
+@keyframes sky-flicker{50%{scale:1.2}}
+.sky-title{z-index:2;color:#fff;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.6);white-space:nowrap}
+.sky-pop{z-index:2;color:#ffe24a;font-weight:800;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.sky-cloud{opacity:.75;filter:drop-shadow(0 8px 6px rgba(0,30,80,.25));z-index:1;pointer-events:none}
+.sky-war .struck{filter:brightness(1.5) drop-shadow(12px 20px 2px rgba(0,0,0,.28))}
+.sky-war .blinking{animation:sky-blink .15s steps(2) infinite}
+@keyframes sky-blink{50%{opacity:.25}}
+.sky-shot{position:absolute;left:-2px;top:-8px;width:4px;height:16px;border-radius:2px;background:linear-gradient(#fff6a8,#ffb020);box-shadow:0 0 6px #ffcf40;pointer-events:none}
+.sky-bullet{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#ff4fd8;box-shadow:0 0 6px 2px rgba(255,80,220,.7);pointer-events:none}
+.sky-war .hud{z-index:2;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.sky-bomb{position:absolute;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;padding:10px 14px;border:0;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font:600 16px system-ui,sans-serif}
+.sky-bomb:disabled{opacity:.4}
 .night-run{background:linear-gradient(#05040a,#170a12 66%);cursor:default}
 .night-run .road{position:absolute;left:0;right:0;bottom:0;background:#0d0608;border-top:2px solid #2a1418;pointer-events:none}
 .night-run .moon{z-index:2;filter:brightness(.7) drop-shadow(0 0 24px rgba(255,240,200,.4))}

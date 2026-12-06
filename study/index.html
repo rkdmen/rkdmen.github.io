@@ -14,7 +14,12 @@
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-JS8ZFKP3ZF"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-JS8ZFKP3ZF");</script>
   <script src="https://js.sentry-cdn.com/99a8b7e6470f4fc6b6be215c0af3a5d6.min.js" crossorigin="anonymous"></script>
-  <script type="module" src="../js/study/app.js"></script>
+  <script type="module">
+    import { studyPage } from '../js/study/app.js';
+    import { TOPICS } from '../js/study/tech.js';
+
+    studyPage(TOPICS);
+  </script>
 </head>
 <body>
   <main class="study">

@@ -2,13 +2,14 @@ import { STAY_PUT } from '../behaviors.js';
 import { surprise } from '../celebration.js';
 import { play, reducedMotion, rand, choose } from '../engine.js';
 import { blackHole, slotMachine, liftoff, hacked, reshuffle, newton, taegeuk, snowGlobe } from './page.js';
-import { nightMode, skyline, roadTrip, flyover, stockTicker, shoeDrop } from './shows.js';
+import { nightMode, skyline, roadTrip, stockTicker, shoeDrop } from './shows.js';
 import { corkPop, bullRun, heartShower, grill, antHeist } from './acts.js';
 import { golfGame, GOLF_SCORE } from './games/golf.js';
 import { shootout, SHOOTOUT_SCORE } from './games/shootout.js';
 import { sushiBelt, SUSHI_SCORE } from './games/sushi.js';
 import { slalom, SLALOM_SCORE } from './games/slalom.js';
 import { nightRun, RUN_SCORE } from './games/run.js';
+import { skyShooter, SKY_SCORE } from './games/sky.js';
 import { bossFight, BOSS_SCORE } from './boss.js';
 import { finale } from './controls.js';
 import { keepLowest, keepHighest } from './scores.js';
@@ -41,7 +42,7 @@ function pageMode(name, ms) {
 }
 
 // Eggs that play on top of whatever else is running.
-const OVERLAYS = ['tipsy', 'caffeine', 'flyover', 'heartbeat', 'meltdown', 'disco', 'cork', 'grill', 'shoeDrop'];
+const OVERLAYS = ['caffeine', 'heartbeat', 'meltdown', 'disco', 'cork', 'grill', 'shoeDrop'];
 
 const graphemes = new Intl.Segmenter();
 const isSingleGlyph = text => [...graphemes.segment(text)].length === 1;
@@ -82,7 +83,7 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     }
   });
   // Each game emoji pulses on its own slow, random beat.
-  [labelled('Golf'), by('kick'), by('ski'), by('sushi'), by('devil'), by('bleed')].forEach(el => {
+  [labelled('Golf'), by('kick'), by('ski'), by('sushi'), by('devil'), by('bleed'), by('fly')].forEach(el => {
     el?.classList.add('has-game');
     el?.style.setProperty('--pulse-every', `${rand(7, 12)}s`);
     el?.style.setProperty('--pulse-delay', `${rand(0, 10)}s`);
@@ -109,9 +110,9 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['night', labelled('Moon'), () => takeover(() => nightMode(labelled('Moon')))],
     ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],
     ['study', by('matrix'), () => location.assign('./study/')],
-    ['tipsy', by('wine'), () => pageMode('tipsy', 5000)],
+    ['wine', by('wine'), () => location.assign('./wine/')],
     ['caffeine', by('steam'), caffeine],
-    ['flyover', by('fly'), () => flyover(foodRow().map(el => el.textContent).join(''))],
+    ['sky', by('fly'), arcade('✈️', skyShooter, keepHighest, SKY_SCORE)],
     ['heartbeat', by('heart'), () => { pageMode('heartbeat', 4000); heartShower(emojis); }],
     ['reshuffle', by('shuffle'), () => takeover(() => reshuffle(movable()))],
     ['meltdown', by('bite'), () => pageMode('melting', 4250)],
