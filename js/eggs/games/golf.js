@@ -19,7 +19,10 @@ const TREE_BOUNCE = .75;
 const SPLASH_MS = 800;
 const SAND_SPRAY_MS = 70;
 const TEE_CLEARANCE = 70;
+const TEE_BOX = [26, 16];
 const PLACE_TRIES = 40;
+// Obstacles sit within this share of the screen width either side of the tee-to-green line.
+const CORRIDOR = .22;
 // Clear grass between any two shapes, wider than the green's fringe.
 const SHAPE_GAP = 18;
 // On the green the aim line shows where the putt stops.
@@ -67,7 +70,9 @@ function buildCourse(layer, w, h) {
   // Tries random spots until one clears everything already placed.
   const fit = (rx, ry) => {
     for (let i = 0; i < PLACE_TRIES; i++) {
-      const spot = { x: rand(rx, w - rx), y: rand(h * .1 + ry, h * .92 - ry), rx, ry };
+      const t = rand(.15, .85);
+      const x = green.x + (tee.x - green.x) * t + rand(-CORRIDOR, CORRIDOR) * w;
+      const spot = { x: Math.min(Math.max(x, rx), w - rx), y: green.y + (tee.y - green.y) * t, rx, ry };
       const clear = taken.every(other => Math.abs(spot.x - other.x) > rx + other.rx + SHAPE_GAP || Math.abs(spot.y - other.y) > ry + other.ry + SHAPE_GAP);
       if (clear) {
         taken.push(spot);
@@ -84,6 +89,7 @@ function buildCourse(layer, w, h) {
   };
   const patch = (name, count, size) => Array.from({ length: count }, () => fit(...size())).filter(Boolean).map(shape => paint(name, shape));
   paint('green', green);
+  paint('tee-box', { x: tee.x, y: tee.y, rx: TEE_BOX[0], ry: TEE_BOX[1] });
   const bunkers = patch('bunker', 2, () => [rand(30, 46), rand(20, 30)]);
   const ponds = patch('pond', Math.random() < .5 ? 1 : 2, () => [rand(36, 54), rand(24, 34)]);
   const trees = Array.from({ length: Math.round(rand(3, 5)) }, () => fit(TREE_RADIUS + 6, TREE_RADIUS + 6)).filter(Boolean)

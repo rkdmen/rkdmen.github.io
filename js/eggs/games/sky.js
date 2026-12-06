@@ -136,7 +136,7 @@ export async function skyShooter() {
   };
   const popUp = (text, x, y) => {
     const pop = prop(layer, text, 22, x, y);
-    pop.classList.add('sky-pop');
+    pop.classList.add('score-pop');
     pop.animate([{ translate: '-50% -50%', opacity: 1 }, { translate: '-50% -150%', opacity: 0 }], { duration: 800, fill: 'forwards' }).finished.then(() => pop.remove());
   };
   const enterLevel = () => {

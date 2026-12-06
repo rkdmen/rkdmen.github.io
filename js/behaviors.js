@@ -1,4 +1,4 @@
-import { play, travel, passThrough, choose, particles } from './engine.js';
+import { play, travel, passThrough, choose, particles, reducedMotion } from './engine.js';
 import { matrixRain } from './matrix.js';
 import { decodeHeadline } from './decode.js';
 import { launchRocket } from './rocket.js';
@@ -24,6 +24,14 @@ const pageMode = (name, ms) => {
   root.classList.add(name);
   return new Promise(resolve => setTimeout(resolve, ms)).then(() => root.classList.remove(name));
 };
+// Every emoji fires its own animation in a rush for 5s.
+function caffeine({ emojis, trigger }) {
+  if (reducedMotion.matches || document.documentElement.classList.contains('wired')) {
+    return Promise.resolve();
+  }
+  const rush = setInterval(() => trigger(choose(emojis)), 60);
+  return pageMode('wired', 5000).then(() => clearInterval(rush));
+}
 const typing = el => play(el, { y: [0,-7,0,-5,0], rotate: [0,2,-2,0] }, { duration: .55 });
 const earthBob = el => play(el, { y: [0,-5,0], scale: [1,1.13,1] }, { duration: 1.2 });
 const bump = el => play(el, { y: [0, -17, 0, -7, 0], scale: [1, 1.18, 1, 1.08, 1] }, { duration: .55 });
@@ -251,7 +259,11 @@ export const behaviors = {
   },
   korea: (el, ctx) => (ctx.clicked ? Promise.all([koreaParade(), flagFlourish(el)]) : flagFlourish(el)),
   usa: (el, ctx) => (ctx.clicked ? Promise.all([eagleFlight(el), flagFlourish(el)]) : flagFlourish(el)),
-  steam: el => { coffeeSteam(el, 3); return play(el, { y: [0,-9,-3,0], scale: [1,1.12,1] }, { duration: .65 }); },
+  steam: (el, ctx) => {
+    coffeeSteam(el, 3);
+    const puff = play(el, { y: [0,-9,-3,0], scale: [1,1.12,1] }, { duration: .65 });
+    return ctx.clicked ? Promise.all([caffeine(ctx), puff]) : puff;
+  },
   champagne: el => { champagneBubbles(el, 6); particles(el, ['✨','🥂'], 2); return play(el, { y: [0,-12,0], rotate: [0,-17,15,0], scale: [1,1.15,1] }, { duration: .8 }); },
   sushi: (el, ctx) => (ctx.clicked
     ? Promise.all([fishSchool(el, 12), play(el, { scale: [1, 1.35, .9, 1] }, { duration: .6 })])

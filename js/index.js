@@ -80,7 +80,7 @@ async function takeover(run) {
 
 title?.addEventListener('click', () => takeover(() => surprise(title, emojis)));
 
-wireEggs({ emojis, title, takeover, trigger, isBusy: () => surpriseRunning });
+wireEggs({ emojis, title, takeover, isBusy: () => surpriseRunning });
 
 waveFlags(emojis.filter(el => ['korea', 'usa'].includes(el.dataset.action)));
 

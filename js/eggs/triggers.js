@@ -42,13 +42,13 @@ function pageMode(name, ms) {
 }
 
 // Eggs that play on top of whatever else is running.
-const OVERLAYS = ['caffeine', 'heartbeat', 'meltdown', 'disco', 'cork', 'grill', 'shoeDrop'];
+const OVERLAYS = ['heartbeat', 'meltdown', 'disco', 'cork', 'grill', 'shoeDrop'];
 
 const graphemes = new Intl.Segmenter();
 const isSingleGlyph = text => [...graphemes.segment(text)].length === 1;
 
 // Every easter egg and the gesture that starts it. `takeover` runs a scene with the rest of the page paused.
-export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
+export function wireEggs({ emojis, title, takeover, isBusy }) {
   applySixteenBit();
   const by = action => emojis.find(el => el.dataset.action === action);
   const labelled = label => emojis.find(el => el.getAttribute('aria-label') === label);
@@ -59,12 +59,6 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
   const foods = ['sushi', 'sizzle', 'egg', 'croissant'].map(by);
   const movable = () => emojis.filter(el => !STAY_PUT.includes(el.dataset.action) && getComputedStyle(el).visibility !== 'hidden');
   const disco = () => pageMode('disco', 5000);
-  const caffeine = () => {
-    if (reducedMotion.matches || document.documentElement.classList.contains('wired')) return;
-    pageMode('wired', 5000);
-    const rush = setInterval(() => trigger(choose(emojis)), 60);
-    setTimeout(() => clearInterval(rush), 5000);
-  };
 
   const bossRound = async () => {
     const { outcome, score } = await bossFight(by('devil'), emojis.map(el => el.textContent).filter(isSingleGlyph));
@@ -111,7 +105,9 @@ export function wireEggs({ emojis, title, takeover, trigger, isBusy }) {
     ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],
     ['study', by('matrix'), () => location.assign('./study/')],
     ['wine', by('wine'), () => location.assign('./wine/')],
-    ['caffeine', by('steam'), caffeine],
+    ['coffee', by('steam'), () => location.assign('./coffee/')],
+    ['whiskey', labelled('Whiskey'), () => location.assign('./whiskey/')],
+    ['cocktails', labelled('Cocktail'), () => location.assign('./cocktails/')],
     ['sky', by('fly'), arcade('✈️', skyShooter, keepHighest, SKY_SCORE)],
     ['heartbeat', by('heart'), () => { pageMode('heartbeat', 4000); heartShower(emojis); }],
     ['reshuffle', by('shuffle'), () => takeover(() => reshuffle(movable()))],
