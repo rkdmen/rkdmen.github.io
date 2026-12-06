@@ -3,6 +3,8 @@ import { wait, stage, prop, element, retire } from '../stage.js';
 import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
 import { sfx, wakeSound } from '../sound.js';
+import { wants3d } from '../modes.js';
+import { createSkyEffects } from '../sky3d.js';
 
 const LIVES = 3;
 const BOMBS = 2;
@@ -21,6 +23,18 @@ const MAX_POWER = 3;
 const SCROLL = .07;
 const LEVEL_MS = 60000;
 const WAVE_MS = [2400, 1300];
+// Foes, enemy bullets and the ground speed up through each level and more with every level.
+const SPEEDUP_PER_LEVEL = .2;
+const SPEEDUP_IN_LEVEL = .15;
+const MISSILE_MS = 2200;
+const MISSILE_SPEED = .42;
+const MISSILE_TURN = .005;
+const MISSILE_DAMAGE = 4;
+const MISSILE_LIFE_MS = 2600;
+const TRAIL_MS = 35;
+const BOMB_FALL_MS = 450;
+const BOMB_AHEAD = .3;
+const BOMB_RADIUS = 170;
 const COMBO_MS = 1200;
 const COMBO_STEP = 4;
 const MAX_COMBO = 5;
@@ -101,8 +115,22 @@ export async function skyShooter() {
   const progress = element(element(layer, 'div', 'sky-progress', ''), 'i', '', '');
   const bombButton = element(layer, 'button', 'sky-bomb', '');
   const { quit } = gameControls(layer, () => {});
+  let fx;
+  let over = false;
+  if (wants3d()) {
+    createSkyEffects(layer, w, h).then(view => {
+      if (over) {
+        view?.dispose();
+      } else {
+        fx = view;
+      }
+    });
+  }
 
   let shots = [];
+  let missiles = [];
+  let falling = null;
+  let pace = 1;
   let bullets = [];
   let foes = [];
   let drops = [];
@@ -133,6 +161,14 @@ export async function skyShooter() {
     item.node.textContent = glyph;
     item.node.style.fontSize = `${target?.size ?? 60}px`;
     Object.assign(item, { target, hp: target?.hp ?? 0 });
+  };
+  // A 3D explosion when WebGL is up, emoji sparks otherwise.
+  const boom = (item, size, delay) => {
+    if (fx) {
+      fx.explode(item.x, item.y, size, delay);
+    } else {
+      particles(item.node, ['💥', '🔥', '💨'], Math.min(16, Math.max(4, Math.round(size / 8))));
+    }
   };
   const popUp = (text, x, y) => {
     const pop = prop(layer, text, 22, x, y);
@@ -180,7 +216,7 @@ export async function skyShooter() {
     return foe;
   };
   const fireAt = (from, speed, angle) => {
-    bullets.push({ node: element(layer, 'i', 'sky-bullet', ''), x: from.x, y: from.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
+    bullets.push({ node: element(layer, 'i', 'sky-bullet', ''), x: from.x, y: from.y, vx: Math.cos(angle) * speed * pace, vy: Math.sin(angle) * speed * pace });
   };
   const angleTo = from => Math.atan2(player.y - from.y, player.x - from.x);
   const ring = (from, count, speed, turn) => {
@@ -294,7 +330,7 @@ export async function skyShooter() {
       popUp(`×${multiplier()}`, foe.x, foe.y);
       sfx('combo');
     }
-    particles(foe.node, ['💥', '🔥'], 6);
+    boom(foe, Math.min(foe.size, 90), 0);
     sfx('pop');
     if (foe.kind === 'balloon') {
       loot(power < MAX_POWER ? '⭐' : choose(POWER_UPS), foe.x, foe.y);
@@ -307,7 +343,7 @@ export async function skyShooter() {
   const wreck = item => {
     const { target } = item;
     score += target.points * multiplier();
-    particles(item.node, ['💥', '🔥', '💨'], target.award === '🏅' ? 18 : 8);
+    boom(item, target.size * 1.2, 0);
     sfx(target.award === '🏅' ? 'slam' : 'pop');
     popUp(`+${target.points * multiplier()}`, item.x, item.y - 20);
     item.node.textContent = target.wreck;
@@ -326,16 +362,57 @@ export async function skyShooter() {
     power = Math.max(1, power - 1);
     chain = 0;
     sfx('hurt');
-    particles(player.node, ['💥', '🔥', '💨'], 10);
+    boom(player, 50, 0);
     layer.animate([{ translate: '0 0' }, { translate: '-8px 4px' }, { translate: '8px -4px' }, { translate: '0 0' }], { duration: 250 });
   };
+  // The bomb falls ahead of the plane, then clears the sky and wrecks the ground around it.
   const bomb = () => {
-    if (!bombs) return;
+    if (!bombs || falling) return;
     bombs -= 1;
+    const to = { x: player.x, y: Math.max(h * .2, player.y - h * BOMB_AHEAD) };
+    falling = { ...to, node: prop(layer, '💣', 34, 0, 0), at: performance.now() + BOMB_FALL_MS };
+    falling.node.animate([
+      { transform: `translate(${player.x}px, ${player.y}px) scale(1) rotate(0deg)` },
+      { transform: `translate(${to.x}px, ${to.y}px) scale(.4) rotate(220deg)` }
+    ], { duration: BOMB_FALL_MS, easing: 'ease-in', fill: 'forwards' });
+    sfx('shoot');
+  };
+  const detonate = () => {
+    boom(falling, 200, 0);
+    falling.node.remove();
     sfx('slam');
-    layer.animate([{ filter: 'brightness(2.2)' }, { filter: 'none' }], { duration: 400 });
+    layer.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], { duration: 450 });
+    layer.animate([{ translate: '0 0' }, { translate: '-10px 6px' }, { translate: '10px -6px' }, { translate: '0 0' }], { duration: 200, iterations: 3 });
     bullets = keep(bullets, () => false);
     foes.forEach(foe => { foe.hp -= foe.kind === 'bomber' ? 25 : 99; });
+    scenery.filter(item => item.hp > 0 && Math.hypot(item.x - falling.x, item.y - falling.y) < BOMB_RADIUS).forEach(item => {
+      item.hp = 0;
+      wreck(item);
+    });
+    falling = null;
+  };
+  const nearestFoe = from => foes
+    .filter(foe => foe.hp > 0 && !foe.harmless && foe.y > 0)
+    .reduce((best, foe) => (!best || Math.hypot(foe.x - from.x, foe.y - from.y) < Math.hypot(best.x - from.x, best.y - from.y) ? foe : best), undefined);
+  const launch = side => missiles.push({
+    node: element(layer, 'i', 'sky-missile', ''), x: player.x + side * 16, y: player.y, angle: -Math.PI / 2 + side * .7, age: 0, trailIn: 0
+  });
+  const steerMissile = (missile, dt) => {
+    const target = nearestFoe(missile);
+    if (target) {
+      const want = Math.atan2(target.y - missile.y, target.x - missile.x);
+      const turn = Math.atan2(Math.sin(want - missile.angle), Math.cos(want - missile.angle));
+      missile.angle += Math.max(-MISSILE_TURN * dt, Math.min(MISSILE_TURN * dt, turn));
+    }
+    missile.x += Math.cos(missile.angle) * MISSILE_SPEED * dt;
+    missile.y += Math.sin(missile.angle) * MISSILE_SPEED * dt;
+    missile.age += dt;
+    missile.trailIn -= dt;
+    if (fx && missile.trailIn <= 0) {
+      missile.trailIn = TRAIL_MS;
+      fx.puff(missile.x - Math.cos(missile.angle) * 8, missile.y - Math.sin(missile.angle) * 8);
+    }
+    missile.node.style.transform = `translate(${missile.x}px, ${missile.y}px) rotate(${missile.angle + Math.PI / 2}rad)`;
   };
   const collect = drop => {
     sfx('power');
@@ -369,20 +446,24 @@ export async function skyShooter() {
       let waveIn = 2400;
       let boss = null;
       let clearedAt = 0;
+      let missileIn = MISSILE_MS;
+      let travelled = 0;
       const step = now => {
         const dt = Math.min(now - last, 33);
         const elapsed = now - levelStart;
         last = now;
+        pace = 1 + level * SPEEDUP_PER_LEVEL + Math.min(1, elapsed / LEVEL_MS) * SPEEDUP_IN_LEVEL;
+        travelled += SCROLL * pace * dt;
 
         [...scenery, ...clouds].forEach(item => {
-          item.y += SCROLL * (item.node.classList.contains('sky-cloud') ? 1.8 : 1) * dt;
+          item.y += SCROLL * pace * (item.node.classList.contains('sky-cloud') ? 1.8 : 1) * dt;
           if (item.y > h + 80) {
             Object.assign(item, { y: -80, x: rand(20, w - 20) });
             if (!item.node.classList.contains('sky-cloud')) dress(item);
           }
           place(item, '');
         });
-        layer.style.setProperty('--scroll', `${now * SCROLL}px`);
+        layer.style.setProperty('--scroll', `${travelled}px`);
 
         player.x += (Math.min(Math.max(player.aimX, 20), w - 20) - player.x) * Math.min(1, dt / 70);
         player.y += (Math.min(Math.max(player.aimY, 60), h - 30) - player.y) * Math.min(1, dt / 70);
@@ -405,6 +486,12 @@ export async function skyShooter() {
           if (power === MAX_POWER) wingmen.forEach(mate => shots.push({ node: element(layer, 'i', 'sky-shot', ''), x: mate.x, y: mate.y - 14, vx: 0 }));
           sfx('shoot');
         }
+        missileIn -= dt;
+        if (power > 1 && missileIn <= 0) {
+          missileIn = MISSILE_MS;
+          [-1, 1].forEach(launch);
+        }
+        if (falling && now >= falling.at) detonate();
 
         if (!boss && !clearedAt && elapsed > LEVEL_MS) {
           boss = spawn('bomber', w / 2, -160, { kind: 'boss' });
@@ -418,7 +505,7 @@ export async function skyShooter() {
         }
 
         foes.forEach(foe => {
-          fly(foe, dt);
+          fly(foe, foe.kind === 'bomber' ? dt : dt * pace);
           foe.fireIn -= dt;
           if (foe.fireIn <= 0) fire(foe, elapsed);
           place(foe, headingOf(foe));
@@ -448,13 +535,24 @@ export async function skyShooter() {
           shot.node.style.transform = `translate(${shot.x}px, ${shot.y}px)`;
           return shot.y > -20;
         });
+        missiles = keep(missiles, missile => {
+          steerMissile(missile, dt);
+          const target = foes.find(foe => foe.hp > 0 && !foe.harmless && hits(missile, foe));
+          if (target) {
+            target.hp -= MISSILE_DAMAGE;
+            target.struckUntil = now + 60;
+            boom(missile, 28, 0);
+            return false;
+          }
+          return missile.age < MISSILE_LIFE_MS && missile.y > -30 && missile.y < h + 30 && missile.x > -30 && missile.x < w + 30;
+        });
         foes = keep(foes, foe => {
           if (foe.hp > 0) return foe.y < h + 80 && foe.x > -260 && foe.x < w + 260;
           killed(foe, now);
           if (foe === boss) {
             boss = null;
             clearedAt = now;
-            particles(foe.node, ['💥', '🔥', '💥', '✨'], 30);
+            [-.35, 0, .35, -.15, .2].forEach((at, i) => boom({ ...foe, x: foe.x + at * foe.size }, 130, i * 160));
             sfx('beaten');
             bullets = keep(bullets, () => false);
             layer.animate([{ translate: '0 0' }, { translate: '-12px 6px' }, { translate: '12px -6px' }, { translate: '0 0' }], { duration: 300, iterations: 3 });
@@ -513,12 +611,14 @@ export async function skyShooter() {
       await wait(1800);
       return score;
     }
-    particles(player.node, ['💥', '🔥', '💥', '💨'], 16);
+    boom(player, 110, 0);
     player.node.hidden = true;
     sfx('lose');
     await wait(1200);
     return score;
   } finally {
+    over = true;
+    fx?.dispose();
     cancelAnimationFrame(frame);
     retire(layer);
   }

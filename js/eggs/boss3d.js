@@ -1,8 +1,8 @@
 import { rand } from '../engine.js';
 import { wantsPixels } from './modes.js';
 import { spriteOf } from './pixels.js';
+import { loadThree } from './three.js';
 
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 const EMOJI_FONT = '100px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 const FIELD_DEPTH = 26;
 const PX_PER_UNIT = 36;
@@ -14,17 +14,10 @@ const CALM = { sky: 0x0b0410, grid: 0xff3e81 };
 const STRUCK_TINT = 0xff5566;
 const CHARGING_TINT = 0xffa040;
 const RAGE = { sky: 0x2a0408, grid: 0xff5a2e };
-let three;
 
 function tintOf(punch, charging) {
   if (punch > 0) return STRUCK_TINT;
   return charging ? CHARGING_TINT : 0xffffff;
-}
-
-// Fetched on the first fight so visitors who never play never download it.
-async function loadThree() {
-  three ??= await import(THREE_URL);
-  return three;
 }
 
 // Draws the fight as a 3D scene: the same game state, seen from behind the fighter on a neon grid.
