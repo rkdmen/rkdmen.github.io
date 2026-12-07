@@ -4,18 +4,21 @@ import { play, reducedMotion, rand, choose } from '../engine.js';
 import { blackHole, slotMachine, liftoff, hacked, reshuffle, newton, taegeuk, snowGlobe } from './page.js';
 import { nightMode, skyline, roadTrip, stockTicker, shoeDrop } from './shows.js';
 import { corkPop, bullRun, heartShower, grill, antHeist } from './acts.js';
-import { golfGame, GOLF_SCORE } from './games/golf.js';
-import { shootout, SHOOTOUT_SCORE } from './games/shootout.js';
-import { sushiBelt, SUSHI_SCORE } from './games/sushi.js';
-import { slalom, SLALOM_SCORE } from './games/slalom.js';
-import { nightRun, RUN_SCORE } from './games/run.js';
-import { skyShooter, SKY_SCORE } from './games/sky.js';
-import { bossFight, BOSS_SCORE } from './boss.js';
 import { finale } from './controls.js';
 import { keepLowest, keepHighest } from './scores.js';
 import { applySixteenBit } from './modes.js';
 
 const DOUBLE_TAP_MS = 400;
+
+// Each game's code downloads on its first play, so the page itself loads light.
+const GAMES = {
+  golf: () => import('./games/golf.js').then(m => ({ play: m.golfGame, score: m.GOLF_SCORE })),
+  shootout: () => import('./games/shootout.js').then(m => ({ play: m.shootout, score: m.SHOOTOUT_SCORE })),
+  sushi: () => import('./games/sushi.js').then(m => ({ play: m.sushiBelt, score: m.SUSHI_SCORE })),
+  slalom: () => import('./games/slalom.js').then(m => ({ play: m.slalom, score: m.SLALOM_SCORE })),
+  run: () => import('./games/run.js').then(m => ({ play: m.nightRun, score: m.RUN_SCORE })),
+  sky: () => import('./games/sky.js').then(m => ({ play: m.skyShooter, score: m.SKY_SCORE }))
+};
 
 // Listens on the document: an emoji gliding away is hidden, so a second tap lands on the empty slot behind it.
 function onDoubleTap(el, run) {
@@ -61,12 +64,14 @@ export function wireEggs({ emojis, title, takeover, isBusy }) {
   const disco = () => pageMode('disco', 5000);
 
   const bossRound = async () => {
+    const { bossFight } = await import('./boss.js');
     const { outcome, score } = await bossFight(by('devil'), emojis.map(el => el.textContent).filter(isSingleGlyph));
     if (outcome === 'won') await surprise(title, emojis);
     return outcome === 'quit' ? undefined : score;
   };
   // Plays a game, keeps its best, and shows its result card, again and again until the player closes it. ✕ mid-game skips the card.
-  const arcade = (glyph, play, keep, score) => () => takeover(async () => {
+  const arcade = (glyph, load, keep) => () => takeover(async () => {
+    const { play, score } = await load();
     let again = true;
     while (again) {
       const before = score.best();
@@ -89,17 +94,17 @@ export function wireEggs({ emojis, title, takeover, isBusy }) {
     ['slots', by('coin'), () => takeover(() => slotMachine(foodRow(), by('coin')))],
     ['cork', by('champagne'), () => corkPop(by('champagne'), emojis)],
     ['skyline', by('liberty'), () => takeover(() => skyline(by('liberty')))],
-    ['golf', labelled('Golf'), arcade('⛳', golfGame, keepLowest, GOLF_SCORE)],
-    ['shootout', by('kick'), arcade('⚽', shootout, keepHighest, SHOOTOUT_SCORE)],
+    ['golf', labelled('Golf'), arcade('⛳', GAMES.golf, keepLowest)],
+    ['shootout', by('kick'), arcade('⚽', GAMES.shootout, keepHighest)],
     ['roadTrip', by('drive'), () => takeover(() => roadTrip(by('drive')))],
     ['bullRun', by('charge'), () => takeover(() => bullRun(by('charge')))],
     ['grill', by('sizzle'), () => grill(foods)],
     ['ticker', by('crawl'), () => takeover(choose([() => stockTicker(by('crawl')), () => antHeist(choose(foods.filter(el => el !== by('sushi'))))]))],
     ['shoeDrop', by('stomp'), shoeDrop],
-    ['sushi', by('sushi'), arcade('🍣', sushiBelt, keepHighest, SUSHI_SCORE)],
+    ['sushi', by('sushi'), arcade('🍣', GAMES.sushi, keepHighest)],
     ['newton', by('apple'), () => takeover(() => newton(by('apple'), emojis.filter(el => el !== by('apple'))))],
-    ['slalom', by('ski'), arcade('🏂', slalom, keepLowest, SLALOM_SCORE)],
-    ['run', by('bleed'), arcade('🔪', nightRun, keepHighest, RUN_SCORE)],
+    ['slalom', by('ski'), arcade('🏂', GAMES.slalom, keepLowest)],
+    ['run', by('bleed'), arcade('🔪', GAMES.run, keepHighest)],
     ['blackHole', by('earth'), () => takeover(() => blackHole(by('earth'), rowItems().filter(el => el !== by('earth'))))],
     ['night', labelled('Moon'), () => takeover(() => nightMode(labelled('Moon')))],
     ['hacked', by('code'), () => takeover(() => hacked(rowItems()))],
@@ -109,12 +114,12 @@ export function wireEggs({ emojis, title, takeover, isBusy }) {
     ['whiskey', labelled('Whiskey'), () => location.assign('./whiskey/')],
     ['cocktails', labelled('Cocktail'), () => location.assign('./cocktails/')],
     ['sake', labelled('Sake'), () => location.assign('./sake/')],
-    ['sky', by('fly'), arcade('✈️', skyShooter, keepHighest, SKY_SCORE)],
+    ['sky', by('fly'), arcade('✈️', GAMES.sky, keepHighest)],
     ['heartbeat', by('heart'), () => { pageMode('heartbeat', 4000); heartShower(emojis); }],
     ['reshuffle', by('shuffle'), () => takeover(() => reshuffle(movable()))],
     ['meltdown', by('bite'), () => pageMode('melting', 4250)],
     ['taegeuk', by('korea'), () => takeover(() => taegeuk(rowItems()))],
-    ['boss', by('devil'), arcade('😈', bossRound, () => {}, BOSS_SCORE)]
+    ['boss', by('devil'), arcade('😈', () => import('./boss.js').then(m => ({ play: bossRound, score: m.BOSS_SCORE })), () => {})]
   ];
   // A scene that needs the page doesn't start while another one has it.
   const unlessBusy = (id, run) => () => {

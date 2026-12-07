@@ -20,6 +20,7 @@ const ROLL_COOLDOWN_MS = 2500;
 const DOUBLE_TAP_MS = 300;
 const MAX_POWER = 3;
 const SCROLL = .07;
+const LANDMARK_GAP = 500;
 const LEVEL_MS = 60000;
 const WAVE_MS = [2400, 1300];
 // Foes, enemy bullets and the ground speed up through each level and more with every level.
@@ -70,9 +71,9 @@ const FOES = {
 };
 
 const LEVELS = [
-  { name: '🗽 New York', scene: 'sky-nyc', props: ['🗽', '🏢', '🏬', '🚕', '🚕', '🌳'], waves: ['snake', 'cross', 'aces', 'balloons', 'ducks', 'heli'], bossHp: 130, bossColor: '#55703f' },
-  { name: '🇰🇷 Seoul', scene: 'sky-seoul', props: ['🏯', '🗼', '⛰️', '🌸', '🏢', '🚌'], waves: ['snake', 'kamikaze', 'aces', 'dragon', 'balloons', 'heli', 'ducks'], bossHp: 180, bossColor: '#3d4a6b' },
-  { name: '🌊 Final', scene: 'sky-mix', props: ['🏝️', '🚢', '⛵', '🗽', '🏯', '🗼'], waves: ['snake', 'cross', 'kamikaze', 'aces', 'ufo', 'dragon', 'heli', 'balloons'], bossHp: 240, bossColor: '#7a2f3a' }
+  { name: '🗽 New York', scene: 'sky-nyc', props: ['🗽', '🏢', '🏬', '🚕', '🚕', '🌳'], landmarks: ['central-park'], waves: ['snake', 'cross', 'aces', 'balloons', 'ducks', 'heli'], bossHp: 130, bossColor: '#55703f' },
+  { name: '🇰🇷 Seoul', scene: 'sky-seoul', props: ['🏯', '🗼', '⛰️', '🌸', '🏢', '🚌'], landmarks: ['han-river', 'palace'], waves: ['snake', 'kamikaze', 'aces', 'dragon', 'balloons', 'heli', 'ducks'], bossHp: 180, bossColor: '#3d4a6b' },
+  { name: '🌊 Final', scene: 'sky-mix', props: ['🏝️', '🚢', '⛵', '🗽', '🏯', '🗼'], landmarks: [], waves: ['snake', 'cross', 'kamikaze', 'aces', 'ufo', 'dragon', 'heli', 'balloons'], bossHp: 240, bossColor: '#7a2f3a' }
 ];
 
 export const SKY_SCORE = { id: 'sky', best: () => bestOf('sky'), format: score => `${score}` };
@@ -104,6 +105,7 @@ export async function skyShooter() {
   const h = innerHeight;
   const layer = stage();
   layer.classList.add('fairway', 'sky-war');
+  const landmark = { node: element(layer, 'div', 'sky-landmark', ''), index: 0, y: 0 };
   const scenery = Array.from({ length: 7 }, () => ({ node: prop(layer, '', 60, 0, 0), x: rand(20, w - 20), y: rand(0, h), hp: 0 }));
   const clouds = Array.from({ length: 2 }, () => ({ node: prop(layer, '☁️', rand(80, 120), 0, 0), x: rand(0, w), y: rand(0, h) }));
   clouds.forEach(cloud => cloud.node.classList.add('sky-cloud'));
@@ -151,6 +153,14 @@ export async function skyShooter() {
     item.node.style.fontSize = `${target?.size ?? 60}px`;
     Object.assign(item, { target, hp: target?.hp ?? 0 });
   };
+  // Big ground features take turns, with plain city between them.
+  const showLandmark = index => {
+    const kinds = LEVELS[level].landmarks;
+    landmark.node.hidden = kinds.length === 0;
+    landmark.node.className = `sky-landmark ${kinds[index % kinds.length]}`;
+    landmark.index = index;
+    landmark.y = -landmark.node.offsetHeight - LANDMARK_GAP;
+  };
   const boom = (item, size, delay) => effects.explode(item.x, item.y, size, delay,
     () => particles(item.node, ['💥', '🔥', '💨'], Math.min(16, Math.max(4, Math.round(size / 8)))));
   const popUp = (text, x, y) => {
@@ -163,6 +173,8 @@ export async function skyShooter() {
     LEVELS.forEach(each => layer.classList.remove(each.scene));
     layer.classList.add(scene);
     scenery.forEach(dress);
+    showLandmark(0);
+    landmark.y = h * .6 - landmark.node.offsetHeight;
     const title = prop(layer, name, 30, w / 2, h * .4);
     title.classList.add('sky-title');
     title.animate([{ opacity: 0, scale: .6 }, { opacity: 1, scale: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2200, fill: 'forwards' })
@@ -447,6 +459,9 @@ export async function skyShooter() {
           place(item, '');
         });
         layer.style.setProperty('--scroll', `${travelled}px`);
+        landmark.y += SCROLL * pace * dt;
+        if (landmark.y > h) showLandmark(landmark.index + 1);
+        landmark.node.style.translate = `0 ${landmark.y}px`;
 
         player.x += (Math.min(Math.max(player.aimX, 20), w - 20) - player.x) * Math.min(1, dt / 70);
         player.y += (Math.min(Math.max(player.aimY, 60), h - 30) - player.y) * Math.min(1, dt / 70);

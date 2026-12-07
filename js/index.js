@@ -6,6 +6,7 @@ import { coffeeSteam, idleTrails, bloodDrops, torchFlicker } from './trails.js';
 import { waveFlags } from './flags.js';
 import { startStarfield } from './stars.js';
 import { wireEggs } from './eggs/triggers.js';
+import './offline.js';
 
 const emojis = [...document.querySelectorAll('.emoji')];
 const drinks = emojis.filter(el => ['cheers', 'wine', 'sway'].includes(el.dataset.action));

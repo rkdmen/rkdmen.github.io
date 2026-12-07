@@ -1,4 +1,5 @@
 import { loadKnown, saveKnown } from './progress.js';
+import '../offline.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
