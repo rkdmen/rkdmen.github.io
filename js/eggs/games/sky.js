@@ -3,8 +3,7 @@ import { wait, stage, prop, element, retire } from '../stage.js';
 import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
 import { sfx, wakeSound } from '../sound.js';
-import { wants3d } from '../modes.js';
-import { createSkyEffects } from '../sky3d.js';
+import { gameEffects } from '../fx3d.js';
 
 const LIVES = 3;
 const BOMBS = 2;
@@ -115,17 +114,7 @@ export async function skyShooter() {
   const progress = element(element(layer, 'div', 'sky-progress', ''), 'i', '', '');
   const bombButton = element(layer, 'button', 'sky-bomb', '');
   const { quit } = gameControls(layer, () => {});
-  let fx;
-  let over = false;
-  if (wants3d()) {
-    createSkyEffects(layer, w, h).then(view => {
-      if (over) {
-        view?.dispose();
-      } else {
-        fx = view;
-      }
-    });
-  }
+  const effects = gameEffects(layer, w, h);
 
   let shots = [];
   let missiles = [];
@@ -162,14 +151,8 @@ export async function skyShooter() {
     item.node.style.fontSize = `${target?.size ?? 60}px`;
     Object.assign(item, { target, hp: target?.hp ?? 0 });
   };
-  // A 3D explosion when WebGL is up, emoji sparks otherwise.
-  const boom = (item, size, delay) => {
-    if (fx) {
-      fx.explode(item.x, item.y, size, delay);
-    } else {
-      particles(item.node, ['💥', '🔥', '💨'], Math.min(16, Math.max(4, Math.round(size / 8))));
-    }
-  };
+  const boom = (item, size, delay) => effects.explode(item.x, item.y, size, delay,
+    () => particles(item.node, ['💥', '🔥', '💨'], Math.min(16, Math.max(4, Math.round(size / 8)))));
   const popUp = (text, x, y) => {
     const pop = prop(layer, text, 22, x, y);
     pop.classList.add('score-pop');
@@ -408,9 +391,9 @@ export async function skyShooter() {
     missile.y += Math.sin(missile.angle) * MISSILE_SPEED * dt;
     missile.age += dt;
     missile.trailIn -= dt;
-    if (fx && missile.trailIn <= 0) {
+    if (missile.trailIn <= 0) {
       missile.trailIn = TRAIL_MS;
-      fx.puff(missile.x - Math.cos(missile.angle) * 8, missile.y - Math.sin(missile.angle) * 8);
+      effects.puff(missile.x - Math.cos(missile.angle) * 8, missile.y - Math.sin(missile.angle) * 8);
     }
     missile.node.style.transform = `translate(${missile.x}px, ${missile.y}px) rotate(${missile.angle + Math.PI / 2}rad)`;
   };
@@ -617,8 +600,7 @@ export async function skyShooter() {
     await wait(1200);
     return score;
   } finally {
-    over = true;
-    fx?.dispose();
+    effects.dispose();
     cancelAnimationFrame(frame);
     retire(layer);
   }

@@ -133,7 +133,7 @@ html.sixteen-bit .fairway.boss-arena .boss-pick small{font-family:ui-monospace,M
 @keyframes sky-blink{50%{opacity:.25}}
 .sky-shot{position:absolute;left:-2px;top:-8px;width:4px;height:16px;border-radius:2px;background:linear-gradient(#fff6a8,#ffb020);box-shadow:0 0 6px #ffcf40;pointer-events:none}
 .sky-missile{position:absolute;left:-2.5px;top:-9px;width:5px;height:18px;border-radius:3px 3px 1px 1px;background:linear-gradient(#ff5a3c 0 25%,#f2f2f2 25% 80%,#ffb020 80%);box-shadow:0 0 6px rgba(255,170,60,.8);pointer-events:none}
-.sky-fx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.fx3d{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .sky-bullet{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#ff4fd8;box-shadow:0 0 6px 2px rgba(255,80,220,.7);pointer-events:none}
 .sky-war .hud{z-index:2;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 .sky-bomb{position:absolute;left:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;padding:10px 14px;border:0;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font:600 16px system-ui,sans-serif}

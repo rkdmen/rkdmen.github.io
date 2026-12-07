@@ -2,6 +2,7 @@ import { reducedMotion, rand, choose, particles } from '../../engine.js';
 import { wait, stage, prop, element, retire } from '../stage.js';
 import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
+import { gameEffects } from '../fx3d.js';
 
 const GOOD = ['🍣', '🍤', '🍙', '🥟', '🍥', '🍱'];
 const BAD = ['🐡', '🌶️'];
@@ -44,6 +45,8 @@ export async function sushiBelt() {
   const stomach = element(layer, 'div', 'stomach', '');
   const fill = element(stomach, 'i', '', '');
   const { quit } = gameControls(layer, () => {});
+  const effects = gameEffects(layer, w, h);
+  const mouth = { x: w * .42, y: beltY - 130 };
 
   let plates = [];
   let dishes = 0;
@@ -77,7 +80,8 @@ export async function sushiBelt() {
     if (plate.isBad) {
       lives -= 1;
       makeFace(plate.node.textContent === '🐡' ? '😵' : '🥵', now);
-      particles(eater, plate.node.textContent === '🐡' ? ['💀', '💢'] : ['🔥', '💦'], 6);
+      const isPuffer = plate.node.textContent === '🐡';
+      effects.burst(isPuffer ? 'smoke' : 'embers', mouth.x, mouth.y, () => particles(eater, isPuffer ? ['💀', '💢'] : ['🔥', '💦'], 6));
       layer.animate([{ translate: '0 0' }, { translate: '-8px 0' }, { translate: '8px 0' }, { translate: '0 0' }], { duration: 220 });
       show();
       return;
@@ -95,7 +99,11 @@ export async function sushiBelt() {
     pop.classList.add('score-pop');
     pop.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }],
       { duration: 600, fill: 'forwards' }).finished.then(() => pop.remove());
-    if (plate.isGold) particles(eater, ['✨', '⭐'], 8);
+    if (plate.isGold) {
+      effects.burst('confetti', mouth.x, mouth.y, () => particles(eater, ['✨', '⭐'], 8));
+    } else {
+      effects.burst('rice', mouth.x, mouth.y + 20, () => {});
+    }
     show();
   }
 
@@ -140,6 +148,7 @@ export async function sushiBelt() {
     return dishes;
   } finally {
     cancelAnimationFrame(frame);
+    effects.dispose();
     retire(layer);
   }
 }

@@ -4,6 +4,7 @@ import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
 import { sfx, wakeSound } from '../sound.js';
 import { jumpScare } from '../scare.js';
+import { gameEffects } from '../fx3d.js';
 
 const SPEED = [.3, .6];
 const RAMP_M = 400;
@@ -46,6 +47,8 @@ export async function nightRun() {
   const hud = prop(layer, '', 18, w / 2, 28);
   hud.classList.add('hud');
   const { quit } = gameControls(layer, () => {});
+  const effects = gameEffects(layer, w, h);
+  const feet = () => effects.burst('dust', runnerX, groundY + 18, () => {});
 
   let y = 0;
   let vy = 0;
@@ -60,6 +63,7 @@ export async function nightRun() {
     wakeSound();
     if (y > 0) return;
     vy = JUMP_V;
+    feet();
     sfx('pop');
   });
 
@@ -75,8 +79,10 @@ export async function nightRun() {
         const run = speed * dt;
         distance += run / PX_PER_M;
         vy -= GRAVITY * dt;
+        const wasUp = y > 0;
         y = Math.max(0, y + vy * dt);
         if (y === 0) vy = 0;
+        if (wasUp && y === 0) feet();
 
         gapLeft -= run;
         if (gapLeft <= 0) {
@@ -90,7 +96,7 @@ export async function nightRun() {
             lead -= 1;
             stumbleUntil = now + 400;
             sfx('hurt');
-            particles(runner, ['💢', '💨'], 5);
+            effects.burst('debris', obstacle.x, groundY + 4, () => particles(runner, ['💢', '💨'], 5));
             layer.animate([{ translate: '0 0' }, { translate: '-8px 3px' }, { translate: '8px -3px' }, { translate: '0 0' }], { duration: 250 });
           } else if (!obstacle.judged && obstacle.x < runnerX - HIT_X) {
             obstacle.judged = true;
@@ -159,6 +165,7 @@ export async function nightRun() {
     return Math.floor(distance);
   } finally {
     cancelAnimationFrame(frame);
+    effects.dispose();
     retire(layer);
   }
 }

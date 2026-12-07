@@ -2,6 +2,7 @@ import { reducedMotion, rand, particles } from '../../engine.js';
 import { wait, stage, prop, element, retire } from '../stage.js';
 import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
+import { gameEffects, centerOf } from '../fx3d.js';
 
 const SWIPE_MIN = 30;
 const GOAL_SIZE = 150;
@@ -98,6 +99,7 @@ export async function shootout() {
   const card = prop(layer, '', 16, w / 2, 26);
   card.classList.add('hud');
   const { quit } = gameControls(layer, () => {});
+  const effects = gameEffects(layer, w, h);
   const hint = prop(layer, '👆', 34, 0, 0);
   const lead = rand(0, Math.PI * 2);
   const range = GOAL_SIZE * rand(.28, .4);
@@ -141,6 +143,7 @@ export async function shootout() {
       const shot = await Promise.race([nextShot(layer, spot, reach, aimLine), quit]);
       if (shot === undefined) return undefined;
       hint.remove();
+      effects.burst('turf', spot.x, spot.y + 12, () => {});
       const aim = Math.min(Math.max(shot.offset, 12 - spot.x), w - 12 - spot.x);
       const lands = spot.x + aim - goal.x;
       const blocked = wallSize > 0 && Math.abs(spot.x + curveAt(aim, shot.bend, .5) - wallX) < wallSize * WALL_SPACING / 2 + 8;
@@ -167,18 +170,22 @@ export async function shootout() {
       kicks.push(scored ? SCORED : MISSED);
       show();
       if (scored) {
-        particles(net, ['🎉', '✨', '⚽'], 14);
+        effects.burst('confetti', goal.x, goal.y, () => particles(net, ['🎉', '✨', '⚽'], 14));
         await net.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }],
           { duration: 300, iterations: 2 }).finished;
       } else if (blocked || hitPost) {
-        particles(ball, ['💥'], 5);
+        const { x, y } = centerOf(ball);
+        effects.burst(blocked ? 'turf' : 'sparkle', x, y, () => particles(ball, ['💥'], 5));
         const at = frames.at(-1).transform.split(' scale')[0];
         await ball.animate([
           { transform: at },
           { transform: `translate(${curveAt(aim, shot.bend, end) * .7}px, ${reach * end * .45}px) rotate(-360deg)` }
         ], { duration: 450, easing: 'ease-out', fill: 'forwards' }).finished;
       } else {
-        if (saved) particles(keeper, ['🧤', '💥'], 6);
+        if (saved) {
+          const { x, y } = centerOf(keeper);
+          effects.burst('sparkle', x, y, () => particles(keeper, ['🧤', '💥'], 6));
+        }
         await wait(550);
       }
       await wait(350);
@@ -197,6 +204,7 @@ export async function shootout() {
     return goals;
   } finally {
     cancelAnimationFrame(frame);
+    effects.dispose();
     retire(layer);
   }
 }

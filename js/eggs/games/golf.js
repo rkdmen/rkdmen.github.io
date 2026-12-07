@@ -2,6 +2,7 @@ import { reducedMotion, rand, particles } from '../../engine.js';
 import { wait, stage, prop, element, retire } from '../stage.js';
 import { gameControls } from '../controls.js';
 import { bestOf } from '../scores.js';
+import { gameEffects } from '../fx3d.js';
 
 const HOLES = 3;
 const PAR = 3;
@@ -99,7 +100,7 @@ function buildCourse(layer, w, h) {
 }
 
 // One hole from the tee to the cup. Resolves with the strokes it took, water penalties included.
-function playHole(layer, course, w, h, onStroke) {
+function playHole(layer, course, w, h, onStroke, effects) {
   const { tee: firstTee, hole, green, bunkers, ponds, trees, ground } = course;
   const aim = element(ground, 'i', 'aim', '');
   const ballNode = element(ground, 'i', 'golf-ball', '');
@@ -140,7 +141,7 @@ function playHole(layer, course, w, h, onStroke) {
     if (speed < .05) return;
     stroke();
     tee = { x: ball.x, y: ball.y };
-    if (wasInSand) spray(ground, ball, 'sand', 12, 46);
+    if (wasInSand) effects.burst('sand', ball.x, ball.y, () => spray(ground, ball, 'sand', 12, 46));
     const angle = Math.atan2(y, x);
     ball.vx = Math.cos(angle) * speed;
     ball.vy = Math.sin(angle) * speed;
@@ -167,7 +168,7 @@ function playHole(layer, course, w, h, onStroke) {
         ball.vx *= roll;
         ball.vy *= roll;
         sandIn -= dt;
-        if (inSand && !wasInSand) spray(ground, ball, 'sand', 14, 40);
+        if (inSand && !wasInSand) effects.burst('sand', ball.x, ball.y, () => spray(ground, ball, 'sand', 14, 40));
         if (inSand && moving() && sandIn <= 0) {
           sandIn = SAND_SPRAY_MS;
           spray(ground, ball, 'sand', 3, 22);
@@ -192,7 +193,7 @@ function playHole(layer, course, w, h, onStroke) {
           if (into >= 0) return;
           ball.vx = (ball.vx - 2 * into * nx) * TREE_BOUNCE;
           ball.vy = (ball.vy - 2 * into * ny) * TREE_BOUNCE;
-          particles(tree.node, ['🍃'], 4);
+          effects.burst('leaves', tree.x, tree.y, () => particles(tree.node, ['🍃'], 4));
           tree.node.animate([{ rotate: '0deg' }, { rotate: '-10deg' }, { rotate: '8deg' }, { rotate: '0deg' }], { duration: 350 });
         });
         if (ponds.some(pond => inside(ball, pond))) {
@@ -200,8 +201,10 @@ function playHole(layer, course, w, h, onStroke) {
           stroke();
           ballNode.style.opacity = '0';
           Object.assign(ball, { vx: 0, vy: 0 });
-          spray(ground, ball, 'water', 18, 60);
-          particles(ballNode, ['💦'], 4);
+          effects.burst('splash', ball.x, ball.y, () => {
+            spray(ground, ball, 'water', 18, 60);
+            particles(ballNode, ['💦'], 4);
+          });
           const ripple = element(ground, 'i', 'ripple', '');
           ripple.animate([
             { transform: `translate(${ball.x}px, ${ball.y}px) scale(.2)`, opacity: 1 },
@@ -244,6 +247,7 @@ export async function golfGame() {
   const card = prop(layer, '', 16, w / 2, 26);
   card.classList.add('scorecard');
   const { quit } = gameControls(layer, () => {});
+  const effects = gameEffects(layer, w, h);
   const results = [];
   let course;
   let total = 0;
@@ -252,12 +256,12 @@ export async function golfGame() {
       course = buildCourse(layer, w, h);
       const show = strokes => { card.textContent = `⛳ ${number}/${HOLES} · PAR ${PAR} · 🏌️ ${strokes} ${results.join('')}`; };
       show(0);
-      const strokes = await Promise.race([playHole(layer, course, w, h, show), quit]);
+      const strokes = await Promise.race([playHole(layer, course, w, h, show, effects), quit]);
       if (strokes === undefined) return undefined;
       total += strokes;
       results.push(resultOf(strokes));
       show(strokes);
-      particles(course.flag, ['✨', '🎉'], 10);
+      effects.burst('confetti', course.hole.x, course.hole.y, () => particles(course.flag, ['✨', '🎉'], 10));
       const badge = prop(layer, resultOf(strokes), 110, w / 2, h * .45);
       await badge.animate([
         { transform: 'scale(0) rotate(-30deg)', opacity: 0 },
@@ -274,6 +278,7 @@ export async function golfGame() {
     return total;
   } finally {
     cancelAnimationFrame(course?.frame);
+    effects.dispose();
     retire(layer);
   }
 }
